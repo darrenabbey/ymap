@@ -471,12 +471,12 @@
 
 
 				<tr bgcolor="#FFCCCC"><td>
-				<div id="hiddenFormSection11a" style="display:<?php $admin_user_flag_file = 'users/'.$user.'/admin.txt'; if (file_exists($admin_user_flag_file)) { echo 'inline'; } else { echo 'none'; } ?>">
+				<div id="hiddenFormSection11a" style="display: inline;">
 					<input type="checkbox" id="force" name="force" value="True">Force update.
 				</div>
 				</td><td>
-				<div id="hiddenFormSection11b" style="display:<?php $admin_user_flag_file = 'users/'.$user.'/admin.txt'; if (file_exists($admin_user_flag_file)) { echo 'inline'; } else { echo 'none'; } ?>">
-	                                Force reprocessing after error resolution, without changing settings.
+				<div id="hiddenFormSection11b" style="display: inline;">
+	                                Force reprocessing without changing settings. (For use after error resolution or system upgrade.)
 				</div>
                                 </td></tr>
 
