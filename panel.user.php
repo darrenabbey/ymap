@@ -92,6 +92,15 @@ if (isset($_SESSION['logged_on'])) {
 ?>
 </td><td width="70%" style="border:1px solid black; border-radius:10px; padding:10px;" valign="top">
 <b>YMAP news!</b><br><br>
+
+2026-11-27<ul>
+	<li>Added a "<b>Force Update</b>" option to the "Update" popup menu, allowing users to reprocess datasets after system upgrades.</li>
+	<li>Added a "<b>Chromosome CNV &amp; Annotation Navigator</b>", activated by clicking on a displayed figure. The Navigator allows
+	you to zoom into YMAP plots to better identify genome CNV or LOH coordinates. If GFF annotations were installed with the reference genome,
+	the Navigator will also show you any annotations overlapping the CNV/LOH analysis bins. Pre-existing datasets will need to be reprocessed
+	before this feature is usable.</li>
+</ul>
+
 2026-11-20<ul>
 	<li>High resolution (600 dpi) TIF image versions are now generated in addition to the vector format EPS and web-display PNG files.</li>
 </ul>
