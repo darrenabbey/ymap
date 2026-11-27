@@ -993,17 +993,25 @@ if (Make_figure_bias_end)
 		%%================================================================================
 		% final stuff.
 		%---------------------------------------------------------------------------------
-
 		set(bias_end_fig,'PaperPosition',[0 0 6 3]*2);
-		print(bias_end_fig, [projectDir 'fig.bias_chrom_end.'         figVer 'eps'], '-depsc');
-		print(bias_end_fig, [projectDir 'fig.bias_chrom_end.'         figVer 'png'], '-dpng',   '-r150', '-GraphicsAlphaBits=4', '-tight');
-		print(bias_end_fig, [projectDir 'fig.bias_chrom_end.highres.' figVer 'tif'], '-dtiffn', '-r600', '-GraphicsAlphaBits=4', '-tight');
+
+		eps_file = [projectDir 'fig.bias_chrom_end.'         figVer 'eps'];
+		png_file = [projectDir 'fig.bias_chrom_end.'         figVer 'png'];
+		tif_file = [projectDir 'fig.bias_chrom_end.highres.' figVer 'tif'];
+
+		print(bias_end_fig, eps_file, '-depsc');
+		print(bias_end_fig, png_file, '-dpng',   '-r150', '-GraphicsAlphaBits=4', '-tight');
+		print(bias_end_fig, tif_file, '-dtiffn', '-r600', '-GraphicsAlphaBits=4', '-tight');
 		delete(bias_end_fig);
 
+		% Crop excess whitespace around all edges (20px @ 150dpi, 80px @ 600dpi)
+		trim_image_whitespace(png_file, 20);
+		trim_image_whitespace(tif_file, 80);
+
 		%% change permissions of figures.
-		system(['chmod 774 ' projectDir 'fig.bias_chrom_end.'         figVer 'eps']);
-		system(['chmod 774 ' projectDir 'fig.bias_chrom_end.'         figVer 'png']);
-		system(['chmod 774 ' projectDir 'fig.bias_chrom_end.highres.' figVer 'tif']);
+		system(['chmod 774 ' eps_file]);
+		system(['chmod 774 ' png_file]);
+		system(['chmod 774 ' tif_file]);
 	end;
 end;
 
@@ -1084,15 +1092,24 @@ if (Make_figure_bias_GC)
 
 		% Save figure.
 		set(bias_GC_fig,'PaperPosition',[0 0 6 3]*2);
-		print(bias_GC_fig, [projectDir 'fig.bias_GC_content.'         figVer 'eps'], '-depsc');
-		print(bias_GC_fig, [projectDir 'fig.bias_GC_content.'         figVer 'png'], '-dpng',   '-r150', '-GraphicsAlphaBits=4', '-tight');
-		print(bias_GC_fig, [projectDir 'fig.bias_GC_content.highres.' figVer 'tif'], '-dtiffn', '-r600', '-GraphicsAlphaBits=4', '-tight');
+
+		eps_file = [projectDir 'fig.bias_GC_content-map.'         figVer 'eps'];
+		png_file = [projectDir 'fig.bias_GC_content-map.'         figVer 'png'];
+		tif_file = [projectDir 'fig.bias_GC_content-map.highres.' figVer 'tif'];
+
+		print(bias_GC_fig, eps_file, '-depsc');
+		print(bias_GC_fig, png_file, '-dpng',   '-r150', '-GraphicsAlphaBits=4', '-tight');
+		print(bias_GC_fig, tif_file, '-dtiffn', '-r600', '-GraphicsAlphaBits=4', '-tight');
 		delete(bias_GC_fig);
 
+		% Crop excess whitespace around all edges (20px @ 150dpi, 80px @ 600dpi)
+		trim_image_whitespace(png_file, 20);
+		trim_image_whitespace(tif_file, 80);
+
 		%% change permissions of figures.
-		system(['chmod 774 ' projectDir 'fig.bias_GC_content.'         figVer 'eps']);
-		system(['chmod 774 ' projectDir 'fig.bias_GC_content.'         figVer 'png']);
-		system(['chmod 774 ' projectDir 'fig.bias_GC_content.highres.' figVer 'tif']);
+		system(['chmod 774 ' eps_file]);
+		system(['chmod 774 ' png_file]);
+		system(['chmod 774 ' tif_file]);
 	end;
 end;
 
@@ -1625,28 +1642,46 @@ end;
 if (Standard_display)
 	% Save stacked chromosomes figure.
 	set(Standard_fig,'PaperPosition',[0 0 stacked_fig_width stacked_fig_height]);
-	print(Standard_fig, [projectDir 'fig.CNV-map.1.'         figVer 'eps'], '-depsc');
-	print(Standard_fig, [projectDir 'fig.CNV-map.1.'         figVer 'png'], '-dpng',   '-r150', '-GraphicsAlphaBits=4', '-tight');
-	print(Standard_fig, [projectDir 'fig.CNV-map.1_highres.' figVer 'tif'], '-dtiffn', '-r600', '-GraphicsAlphaBits=4', '-tight');
 
+	eps_file = [projectDir 'fig.CNV-map.1.'         figVer 'eps'];
+        png_file = [projectDir 'fig.CNV-map.1.'         figVer 'png'];
+        tif_file = [projectDir 'fig.CNV-map.1_highres.' figVer 'tif'];
+
+	print(Standard_fig, eps_file, '-depsc');
+	print(Standard_fig, png_file, '-dpng',   '-r150', '-GraphicsAlphaBits=4', '-tight');
+	print(Standard_fig, tif_file, '-dtiffn', '-r600', '-GraphicsAlphaBits=4', '-tight');
 	delete(Standard_fig);
+
+	% Crop excess whitespace around all edges (20px @ 150dpi, 80px @ 600dpi)
+	trim_image_whitespace(png_file, 20);
+	trim_image_whitespace(tif_file, 80);
+
 	%% change permissions of figures.
-	system(['chmod 774 ' projectDir 'fig.CNV-map.1.'         figVer 'eps']);
-	system(['chmod 774 ' projectDir 'fig.CNV-map.1.'         figVer 'png']);
-	system(['chmod 774 ' projectDir 'fig.CNV-map.1_highres.' figVer 'tif']);
+	system(['chmod 774 ' eps_file]);
+	system(['chmod 774 ' png_file]);
+	system(['chmod 774 ' tif_file]);
 end;
 if (Linear_display)
 	% Save horizontal chromosomes figure.
 	set(Linear_fig,'PaperPosition',[0 0 linear_fig_width linear_fig_height]);
-	print(Linear_fig, [projectDir 'fig.CNV-map.2.'         figVer 'eps'], '-depsc');
-	print(Linear_fig, [projectDir 'fig.CNV-map.2.'         figVer 'png'], '-dpng',   '-r150', '-GraphicsAlphaBits=4', '-tight');
-	print(Linear_fig, [projectDir 'fig.CNV-map.2_highres.' figVer 'tif'], '-dtiffn', '-r600', '-GraphicsAlphaBits=4', '-tight');
 
+	eps_file = [projectDir 'fig.CNV-map.2.'         figVer 'eps'];
+	png_file = [projectDir 'fig.CNV-map.2.'         figVer 'png'];
+	tif_file = [projectDir 'fig.CNV-map.2_highres.' figVer 'tif'];
+
+	print(Linear_fig, eps_file, '-depsc');
+	print(Linear_fig, png_file, '-dpng',   '-r150', '-GraphicsAlphaBits=4', '-tight');
+	print(Linear_fig, tif_file, '-dtiffn', '-r600', '-GraphicsAlphaBits=4', '-tight');
 	delete(Linear_fig);
+
+	% Crop excess whitespace around all edges (20px @ 150dpi, 80px @ 600dpi)
+	trim_image_whitespace(png_file, 20);
+	trim_image_whitespace(tif_file, 80);
+
 	%% change permissions of figures.
-	system(['chmod 774 ' projectDir 'fig.CNV-map.2.'         figVer 'eps']);
-	system(['chmod 774 ' projectDir 'fig.CNV-map.2.'         figVer 'png']);
-	system(['chmod 774 ' projectDir 'fig.CNV-map.2_highres.' figVer 'tif']);
+	system(['chmod 774 ' eps_file]);
+	system(['chmod 774 ' png_file]);
+	system(['chmod 774 ' tif_file]);
 end;
 
 

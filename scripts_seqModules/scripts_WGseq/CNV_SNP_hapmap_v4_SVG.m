@@ -273,7 +273,7 @@ for chrom_to_draw  = 1:length(chrom_order)
 
 
 		%% linear : CNV plot section.
-		draw_CNV_plot;
+		draw_CNV_plot_highTop;
 		%% linear : end CNV plot section.
 
 
