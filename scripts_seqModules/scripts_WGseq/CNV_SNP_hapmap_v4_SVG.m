@@ -387,7 +387,7 @@ for chrom_to_draw  = 1:length(chrom_order)
 		% Setup to crop SVG around chromosome.
 		%-------------------------------------------------------------------------
 		chr_label = chrom_label{chrom};
-		svg_out = fullfile(projectDir, ['fig.CNV-SNP-map.chr_' chr_label '.' figver 'svg']);
+		svg_out = fullfile(projectDir, ['fig.CNV-SNP-map.chr_' chr_label '.' figVer 'svg']);
 
 		fig_w_in = linear_fig_width;
 		fig_h_in = linear_fig_height * 2.71962616822;
