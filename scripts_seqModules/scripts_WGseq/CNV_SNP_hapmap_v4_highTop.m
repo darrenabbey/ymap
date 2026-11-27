@@ -715,7 +715,7 @@ if (Make_figure == true)
 
 
 				%%========================================================================
-				% Save linear single chromosome figure as SVG.
+				% Setup to crop SVG around chromosome.
 				%-------------------------------------------------------------------------
 				chr_label = chrom_label{chrom};
 				svg_out = fullfile(projectDir, ['fig.CNV-SNP-map.chr_' chr_label '.svg']);
@@ -743,6 +743,10 @@ if (Make_figure == true)
 				crop_w = (sub_w * svg_w) + pad_left + pad_right;
 				crop_h = (sub_h * svg_h) + pad_top + pad_bottom;
 
+
+				%=========================================
+				% Update background box in SVG.
+				%-----------------------------------------
 				% Read SVG and strip Octave's old 0,0 background box.
 				svg_txt = fileread(svg_out);
 				svg_txt = regexprep(svg_txt, '<polygon[^>]*points="0,0\s+[^"]*"\s*/>', '', 'once');
@@ -761,7 +765,10 @@ if (Make_figure == true)
 					crop_x, crop_y, crop_w, crop_h);
 				svg_txt = regexprep(svg_txt, '(<g[^>]*>)', ['$1' bg_rect], 'once');
 
-				% Write the updated SVG back to disk.
+
+				%=========================================
+				% Save SVG
+				%-----------------------------------------
 				fid = fopen(svg_out, 'w');
 				fwrite(fid, svg_txt);
 				fclose(fid);
