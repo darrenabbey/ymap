@@ -25,7 +25,7 @@ end
 % Handle missing values and scale data.
 endY_values = CNVhistValues * scaleFactor;
 endY_values(isnan(CNVhistValues)) = scaleFactor;
-% endY_values = min(maxY, endY_values); % Commented out for this script version.
+%endY_values = min(maxY, endY_values); % Commented out for this script version.1
 endY_values = max(0, endY_values);
 startY = maxY / 2;
 
@@ -46,3 +46,20 @@ Y_matrix(4, :) = startY;
 
 % Render each column as an independent filled black rectangle (no NaN row needed).
 f_cnv = patch(X_matrix, Y_matrix, [0 0 0], 'FaceColor', [0 0 0], 'EdgeColor', [0 0 0], 'LineStyle', 'none');
+
+
+
+%==========================================================================
+% Write per-chromosome bin metadata TSV into projectDir for Python SVG post-processing
+%--------------------------------------------------------------------------
+chr_id_str = chrom_label{chrom};
+meta_filename = fullfile(projectDir, sprintf('cnv_bins_meta.%s.tsv', chr_id_str));
+
+meta_fid = fopen(meta_filename, 'w');
+if meta_fid ~= -1
+	for b = 1:actual_num_bins
+		fprintf(meta_fid, '%d\t%d\t%d\t%.4f\n', chrom, chrom_starts(b), chrom_ends(b), CNVhistValues(b));
+	end;
+	fclose(meta_fid);
+end;
+

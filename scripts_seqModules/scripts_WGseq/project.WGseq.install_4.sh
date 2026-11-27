@@ -346,19 +346,55 @@ echo -e "finished all processing, moving to Cleaning up intermediate WGseq files
 
 
 ##==============================================================================
-## Update *.gff annotation file to include gene annotations if available.
+## Update new *.gff annotation file to include gene annotations if available.
 ##------------------------------------------------------------------------------
 projectName="${project##*/}";  # Extracts everything after the / in a project name, if found.
 projectCNVannotation="$projectDirectory/cnv.ID5273.CNVs.gff3";
 if [[ -f "$genomeDirectory/genome_annotations.gff" ]]
 then
-	echo -e "\t\tGenome annotation file (genome_annotations.gff) file installed in used genome, updating project CNV output file (*.gff) to include overlapping annotations." >> $logName;
+	echo -e "\t\tGenome annotation file (genome_annotations.gff) file installed in used genome, updating project generated GFF file to include overlapping annotations." >> $logName;
 	cd $main_dir"/scripts_seqModules/scripts_WGseq/";
 	python3 findOverlappingAnnotations.py "$projectDirectory/cnv.$projectName.CNVs.gff3" "$genomeDirectory/genome_annotations.gff" > "$projectDirectory/cnv.$projectName.CNVs.gff3.temp" 2>> $logName;
 	cd $main_dir;
 	mv "$projectDirectory/cnv.$projectName.CNVs.gff3.temp" "$projectDirectory/cnv.$projectName.CNVs.gff3";
 else
-	echo -e "\t\tGenome annotation file (genome_annotations.gff) file not installed in used genome." >> $logName;
+	echo -e "\t\tGenome annotation file (genome_annotations.gff) file not installed in used genome; project generated GFF not updated." >> $logName;
+fi
+
+
+##==============================================================================
+## Update new *.svg figure files to include gene annotations if available.
+##------------------------------------------------------------------------------
+projectName="${project##*/}";  # Extracts everything after the / in a project name, if found.
+if [[ -f "$genomeDirectory/genome_annotations.gff" ]]
+then
+	echo -e "\t\tGenome annotation file (genome_annotations.gff) installed in used genome, updating project generated SVG files to include overlapping annotations." >> "$logName";
+	cd "$main_dir/scripts_seqModules/scripts_WGseq/";
+
+	GFF_FILE="${genomeDirectory}/genome_annotations.gff"
+	FIG_DEFS="${genomeDirectory}/figure_definitions.txt"
+
+	# Loop over active chromosomes (Use == 1, column 3 = Label) from figure_definitions.txt
+	awk '!/^#/ && NF >= 3 && $2 == 1 {print $3}' "${FIG_DEFS}" | while read -r CHR_LABEL; do
+		SVG_FILE="${projectDirectory}/fig.CNV-SNP-map.chr_${CHR_LABEL}.svg"
+		META_TSV="${projectDirectory}/cnv_bins_meta.${CHR_LABEL}.tsv"
+
+		if [[ -f "${SVG_FILE}" && -f "${META_TSV}" ]]; then
+			echo -e "\t\t\tAnnotating SVG for ${CHR_LABEL}..." >> "$logName";
+			python3 annotate_cnv_svg.py \
+				"${SVG_FILE}" \
+				"${GFF_FILE}" \
+				"${genomeDirectory}" \
+				"${META_TSV}" \
+				"${SVG_FILE}"
+			chmod 774 "${SVG_FILE}"
+		else
+			echo -e "\t\t\t[WARNING] Missing SVG or metadata TSV for ${CHR_LABEL}, skipping." >> "$logName";
+		fi
+	done
+	cd "$main_dir";
+else
+	echo -e "\t\tGenome annotation file (genome_annotations.gff) not installed in used genome; project generated SVGs not updated." >> "$logName";
 fi
 
 
