@@ -22,6 +22,10 @@ fprintf(['    project : ' project '\n']);
 fprintf(['    Ploidy  : ' ploidyEstimateString '\n']);
 fprintf('\n');
 
+
+%================================================================================================
+% This function makes the typical linear and stacked format figures.
+%------------------------------------------------------------------------------------------------
 try
 	CNV_SNP_hapmap_v4(main_dir,user,genomeUser,project,hapmap,genome,ploidyEstimateString,ploidyBaseString,SNP_verString,LOH_verString,CNV_verString,displayBREAKS);
 catch err
@@ -38,6 +42,10 @@ catch err
 	rethrow(err);
 end;
 
+
+%================================================================================================
+% This function makes the highTop linear format figures.
+%------------------------------------------------------------------------------------------------
 try
 	CNV_SNP_hapmap_v4_highTop(main_dir,user,genomeUser,project,hapmap,genome,ploidyEstimateString,ploidyBaseString,SNP_verString,LOH_verString,CNV_verString,displayBREAKS);
 catch err
@@ -53,6 +61,27 @@ catch err
 	end;
 	rethrow(err);
 end;
+
+
+%================================================================================================
+% This function makes the SVG format single chromosome figures for CNV navigator feature.
+%------------------------------------------------------------------------------------------------
+try
+	CNV_SNP_hapmap_v4_SVG(main_dir,user,genomeUser,project,hapmap,genome,ploidyEstimateString,ploidyBaseString,SNP_verString,LOH_verString,CNV_verString,displayBREAKS);
+catch err
+	err_file = fullfile(main_dir, 'users', user, 'projects', project, 'error.txt');
+	fileID = fopen(err_file, 'a');
+	if fileID ~= -1
+		if ~isempty(err.stack)
+			fprintf(fileID, 'Something went wrong. %s.m:%d|%s\n', err.stack(1).name, err.stack(1).line, err.message);
+		else
+			fprintf(fileID, 'Something went wrong. [No Stack]|%s\n', err.message);
+		end;
+		fclose(fileID);
+	end;
+	rethrow(err);
+end;
+
 
 %try
 %	CNV_SNP_hapmap_v4_RedGreen(main_dir,user,genomeUser,project,hapmap,genome,ploidyEstimateString,ploidyBaseString,SNP_verString,LOH_verString,CNV_verString,displayBREAKS);

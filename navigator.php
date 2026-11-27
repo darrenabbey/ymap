@@ -1,3 +1,18 @@
+<?php
+        session_start();
+        if(!isset($_SESSION['logged_on'])){
+                ?> <script type="text/javascript"> parent.reload(); </script> <?php
+        } else if ($_SESSION['logged_on'] == 0) {
+                ?> <script type="text/javascript"> parent.reload(); </script> <?php
+        } else {
+                if(!isset($_SESSION['user'])){
+                        $user = "";
+                } else {
+                        $user = $_SESSION['user'];
+                }
+        }
+        if ($user == "") {   unset($_SESSION['logged_on']);   }
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -166,7 +181,6 @@
       <li><strong>Inspect Annotations:</strong> Hover over any black CNV bin to view genomic coordinates, estimated copy number, and overlapping genes (if GFF annotations were installed for genome). You may need to zoom in to be able to highlight specific CNV estimate bins.</li>
       <li><strong>Copy Bin Data:</strong> Click any highlighted bin to copy its coordinates, copy number, and gene list to your clipboard as tab-separated text.</li>
       <li><strong>Navigate Plot:</strong> Use the mouse wheel to zoom at the cursor, click-and-drag to pan, or click <strong>Rotate 90°</strong> for vertical orientation.</li>
-      <li><strong>Switch Chromosomes:</strong> Use <strong>Prev Chr / Next Chr</strong> in the toolbar or pass <code>?user=...&amp;project=...&amp;chr=...</code> in the URL.</li>
       <li><strong>Keyboard Shortcuts:</strong> Use <code>[</code> / <code>]</code> for Prev/Next chromosome, <code>Arrow</code> keys to pan (<code>Shift</code> + Arrow for fast pan), <code>+</code> / <code>-</code> to zoom, <code>1</code>–<code>6</code> for preset zoom levels (<code>1×</code> to <code>32×</code>), <code>R</code> to rotate, <code>0</code> to reset, and <code>?</code> for help.</li>
     </ul>
     <button id="btn-close-help" style="float: right;">Close</button>
@@ -187,7 +201,7 @@
     });
 
     const urlParams        = new URLSearchParams(window.location.search);
-    const USER_NAME        = (urlParams.get('user')    || "darrenCT").trim().replace(/\/+$/, '');
+    const USER_NAME        = "<?php echo $user; ?>";
     const PROJECT_NAME     = (urlParams.get('project') || "clade_4C/ID4727_293").trim().replace(/\/+$/, '');
     let   currentChrom     = (urlParams.get('chr')     || "").trim(); // Defaults to first chromosome in figure_definitions.txt if omitted
     const INITIAL_ROTATION = 0;
@@ -199,23 +213,24 @@
     const btnPrevChr = document.getElementById('btn-prev-chr');
     const btnNextChr = document.getElementById('btn-next-chr');
 
-    let chromList  = [];
-    let chromMeta  = {}; // Maps Label -> { chrNum, label, accName, size }
-    let scale      = 1;
-    let panX       = 0;
-    let panY       = 0;
-    let angle      = INITIAL_ROTATION;
-    let isDragging = false;
-    let startX     = 0;
-    let startY     = 0;
-    let downX      = 0;
-    let downY      = 0;
-    let hoveredEl  = null;
-    let svgDoc     = null;
+    let chromList    = [];
+    let chromMeta    = {}; // Maps Label -> { chrNum, label, accName, size }
+    let figVerSuffix = ""; // Holds e.g. ".v4" when figVer.txt > 0
+    let scale        = 1;
+    let panX         = 0;
+    let panY         = 0;
+    let angle        = INITIAL_ROTATION;
+    let isDragging   = false;
+    let startX       = 0;
+    let startY       = 0;
+    let downX        = 0;
+    let downY        = 0;
+    let hoveredEl    = null;
+    let svgDoc       = null;
     const BASE_STROKE_WIDTH = 0.5;
 
     function getFigurePath(chromName) {
-      return `users/${USER_NAME}/projects/${PROJECT_NAME}/fig.CNV-SNP-map.chr_${chromName}.svg`;
+      return `users/${USER_NAME}/projects/${PROJECT_NAME}/fig.CNV-SNP-map.chr_${chromName}${figVerSuffix}.svg`;
     }
 
     function updateNavButtons() {
@@ -289,17 +304,10 @@
       hoveredEl = null;
       tooltip.style.display = 'none';
 
-      // Keep URL query parameters in sync for easy bookmarking/sharing
-      const nextUrl = new URL(window.location.href);
-      nextUrl.searchParams.set('user', USER_NAME);
-      nextUrl.searchParams.set('project', PROJECT_NAME);
-      nextUrl.searchParams.set('chr', chromName);
-      window.history.replaceState(null, '', nextUrl.toString());
-
       const figurePath = getFigurePath(chromName);
       const meta = chromMeta[chromName];
       const metaStr = meta && meta.size
-        ? ` / ${meta.accName} (${meta.size.toLocaleString()} bp)`
+        ? ` — ${meta.accName} (${meta.size.toLocaleString()} bp)`
         : '';
 
       const projectParts = PROJECT_NAME.split('/');
@@ -471,6 +479,18 @@
         return;
       }
 
+      // Read figure version from figVer.txt if present (e.g., "4" -> ".v4")
+      figVerSuffix = "";
+      try {
+        const verResp = await fetch(`users/${USER_NAME}/projects/${PROJECT_NAME}/figVer.txt`);
+        if (verResp.ok) {
+          const ver = (await verResp.text()).trim();
+          if (ver && ver !== "0") {
+            figVerSuffix = `.v${ver}`;
+          }
+        }
+      } catch (e) { /* Ignore if figVer.txt is absent; use unversioned SVG */ }
+
       // 3. Check current user's genomes folder first, then the shared "default" user's genomes folder
       const candidateDirs = [
         `users/${USER_NAME}/genomes/${genomeName}`,
@@ -531,6 +551,8 @@
         }
       }
 
+
+
       if (chromList.length === 0) {
         showFatalError(`Genome definitions not found for "${genomeName}" under user "${USER_NAME}" or "default".`);
         return;
@@ -576,8 +598,13 @@
     });
 
     obj.addEventListener('error', () => {
-      infoLabel.textContent = `Error: Could not find figure at "${getFigurePath(currentChrom)}"`;
       infoLabel.style.color = "red";
+      infoLabel.innerHTML = `
+        <div>Error: Could not find figure at: ${getFigurePath(currentChrom)}</div><br>
+        <div>Older datasets may need to be updated to use this feature.</div>
+      `;
+      btnPrevChr.disabled = true;
+      btnNextChr.disabled = true;
     });
 
     window.addEventListener('resize', () => fitToScreen(false));
@@ -617,6 +644,7 @@
     }, { passive: false });
 
     viewport.addEventListener('mousedown', (e) => {
+      window.focus();
       isDragging = true;
       startX = e.clientX - panX;
       startY = e.clientY - panY;
@@ -711,6 +739,7 @@
       }
     });
 
+    window.focus();
     initChromList();
   </script>
 </body>

@@ -374,15 +374,47 @@ function blank_and_content_tab() {
 
 
 <!-- --!>
+<!-- Convert displayed images to bring up chromosome navigator when you click on a chromosome cartoon. --!>
+<!-- --!>
+//	function loadImage(key,imageUrl,imageScale) {
+//		document.getElementById('fig_'+key).innerHTML = "<img src='"+imageUrl+"' width='"+imageScale+"%'>";
+//	}
+
+	function openChromosomeNavigator(project) {
+	  const modal = document.getElementById('Hidden_Navigator');
+	  const frame = document.getElementById('Hidden_Navigator_Frame');
+	  const url   = `navigator.php?project=${encodeURIComponent(project)}`;
+
+	  if (modal && frame) {
+	    frame.src = url;
+	    show_hidden("Hidden_Navigator");
+	    window.scrollTo({ top: 0, behavior: 'smooth' });
+	  }
+	}
+
+	function loadImage(key, imageUrl, imageScale) {
+	  const container = document.getElementById('fig_' + key);
+	  if (!container) return;
+
+	  const match = imageUrl.match(/users\/[^/]+\/projects\/(.+?)\/[^/]+$/);
+	  if (match) {
+	    const project = match.at(1);
+	    container.innerHTML = `<img src="${imageUrl}" width="${imageScale}%" style="cursor: pointer;" title="Click to open in Chromosome CNV & Annotation Navigator" onclick='openChromosomeNavigator(${JSON.stringify(project)})'>`;
+	  } else {
+	    container.innerHTML = `<img src="${imageUrl}" width="${imageScale}%">`;
+	  }
+	}
+
+
+
+<!-- --!>
 <!-- Project display section --!>
 <!-- --!>
-	function loadImage(key,imageUrl,imageScale) {
-		document.getElementById('fig_'+key).innerHTML = "<img src='"+imageUrl+"' width='"+imageScale+"%'>";
-	}
 	function loadExternal(imageUrl) {
 		window.open(imageUrl);
 	}
 	function showImg(imgSrc, H, W, Caption) {
+		// Not used?
 		var newImg = window.open("","myImg",config="height="+H+",width="+W+"")
 		newImg.document.write("<title>"+ Caption +"</title>")
 		newImg.document.write("<img src='"+ imgSrc +"' height='"+ H +"' width='"+ W +"' onclick='window.close()' style='position:absolute;left:0;top:0'>")
@@ -716,9 +748,14 @@ function blank_and_content_tab() {
 
 			var string2 = "</td><td width='5%' align='right'><div onclick=\'closeProject(\""+user+"\",\""+project+"\",\""+key+"\",\""+projectName+"\",\""+color1+"\",\""+color2+"\",\""+parent+"\",\""+figVer+"\");' style='display:inline-block;'><b>[X]</b></div></td></tr>";
 			var string3 = "<tr><td align='center' colspan='3'>";
-			var string4 = "<div id='fig_"+key+"'><img src='"+mainFigure1+"png' width='100%'></div>";
+			//var string4 = "<div id='fig_"+key+"'><img src='"+mainFigure1+"png' width='100%'></div>";
+			var string4 = "<div id='fig_"+key+"'></div>";
+
 			string4 = string4 + "</td></tr></table>"+"<hr></div>";
-			visible_list.innerHTML += string1+string2+string3+string4;
+			//visible_list.innerHTML += string1+string2+string3+string4;
+			visible_list.insertAdjacentHTML('beforeend', string1+string2+string3+string4);
+                        loadImage(key, mainFigure1 + "png", "100");
+
 			if (color1 != 'null') { // Hapmap analysis done.
 				showColors(color1 ,'userProjectA_'+key,'a');
 				showColors(color2 ,'userProjectB_'+key,'b');
@@ -891,14 +928,18 @@ function blank_and_content_tab() {
 	<br>
 	<iframe id="Hidden_Admin_Frame"></iframe>
 </DIV>
+
 <DIV id="Hidden_Navigator" style="display: none; position: absolute; border: solid black 1px; padding: 5px; text-align: justify;">
-	<table width="100%"><tr>
-	<td width="95%" align="left">Chromosome CNV & Annotation Navigator</td>
-	<td width="5%" align="right"><div onmousedown="document.getElementById('Hidden_Admin').style.display = 'none';" style="display:inline-block;"><b>[X]</b></div></td>
-	</tr></table>
-	<br>
-	<iframe id="Hidden_Navigator_Frame" src="navigator.html"></iframe>
-</DIV>
+      <table width="100%"><tr>
+      <td width="95%" align="left"><b>Chromosome CNV &amp; Annotation Navigator</b></td>
+      <td width="5%" align="right"><div onmousedown="document.getElementById('Hidden_Navigator').style.display = 'none';" style="display: inline-block;"><b>[X]</b></div></td>
+      </tr></table>
+      <br>
+      <iframe id="Hidden_Navigator_Frame" src="about:blank" style="width: 100%; height: calc(100% - 30px); border: none; margin-top: 6px;"></iframe>
+</div>
+
+
+
 <?php } ?>
 
 <script type="text/javascript">
@@ -1042,8 +1083,6 @@ if(localStorage.getItem("projectsShown")) {
 	var projectsShown = localStorage.getItem("projectsShown");
 }
 if(localStorage.getItem("genomesShown")) {
-	//dragon
-	//localStorage.setItem("genomesShown","");
 	var genomesShown = localStorage.getItem("genomesShown");
 }
 

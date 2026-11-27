@@ -374,13 +374,22 @@ then
 	GFF_FILE="${genomeDirectory}/genome_annotations.gff"
 	FIG_DEFS="${genomeDirectory}/figure_definitions.txt"
 
+	# Determine figure version suffix from figVer.txt if present (e.g., ".v4")
+	FIG_VER_SUFFIX=""
+	if [[ -f "${projectDirectory}/figVer.txt" ]]; then
+		FIG_VER=$(tr -d '[:space:]' < "${projectDirectory}/figVer.txt")
+		if [[ -n "${FIG_VER}" && "${FIG_VER}" != "0" ]]; then
+			FIG_VER_SUFFIX=".v${FIG_VER}"
+		fi
+	fi
+
 	# Loop over active chromosomes (Use == 1, column 3 = Label) from figure_definitions.txt
 	awk '!/^#/ && NF >= 3 && $2 == 1 {print $3}' "${FIG_DEFS}" | while read -r CHR_LABEL; do
-		SVG_FILE="${projectDirectory}/fig.CNV-SNP-map.chr_${CHR_LABEL}.svg"
+		SVG_FILE="${projectDirectory}/fig.CNV-SNP-map.chr_${CHR_LABEL}${FIG_VER_SUFFIX}.svg"
 		META_TSV="${projectDirectory}/cnv_bins_meta.${CHR_LABEL}.tsv"
 
 		if [[ -f "${SVG_FILE}" && -f "${META_TSV}" ]]; then
-			echo -e "\t\t\tAnnotating SVG for ${CHR_LABEL}..." >> "$logName";
+			echo -e "\t\t\tAnnotating SVG for ${CHR_LABEL} (${SVG_FILE##*/})..." >> "$logName";
 			python3 annotate_cnv_svg.py \
 				"${SVG_FILE}" \
 				"${GFF_FILE}" \
@@ -389,7 +398,7 @@ then
 				"${SVG_FILE}"
 			chmod 774 "${SVG_FILE}"
 		else
-			echo -e "\t\t\t[WARNING] Missing SVG or metadata TSV for ${CHR_LABEL}, skipping." >> "$logName";
+			echo -e "\t\t\t[WARNING] Missing SVG (${SVG_FILE##*/}) or metadata TSV for ${CHR_LABEL}, skipping." >> "$logName";
 		fi
 	done
 	cd "$main_dir";
