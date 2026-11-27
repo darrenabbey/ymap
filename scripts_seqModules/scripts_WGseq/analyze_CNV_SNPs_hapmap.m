@@ -83,6 +83,9 @@ catch err
 end;
 
 
+%================================================================================================
+% This function makes deprecated alternate color-scheme figures.
+%------------------------------------------------------------------------------------------------
 %try
 %	CNV_SNP_hapmap_v4_RedGreen(main_dir,user,genomeUser,project,hapmap,genome,ploidyEstimateString,ploidyBaseString,SNP_verString,LOH_verString,CNV_verString,displayBREAKS);
 %catch err
@@ -99,6 +102,10 @@ end;
 %	rethrow(err);
 %end;
 
+
+%================================================================================================
+% This function makes never fully implemented manual LOH region figures.
+%------------------------------------------------------------------------------------------------
 %try
 %	CNV_manualLOH_v1( main_dir,user,genomeUser,project,hapmap,genome,ploidyEstimateString,ploidyBaseString,SNP_verString,LOH_verString,CNV_verString,displayBREAKS);
 %catch err
