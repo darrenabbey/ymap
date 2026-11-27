@@ -94,7 +94,7 @@ if (isset($_SESSION['logged_on'])) {
 <b>YMAP news!</b><br><br>
 
 2026-11-27<ul>
-	<li>Added a "<b>Force Update</b>" option to the "Update" popup menu, allowing users to reprocess datasets after system upgrades.</li>
+	<li>Added a "<b>Force Update</b>" option to the "Update" popup menu, allowing users to reprocess datasets after system upgrades without changing settings.</li>
 	<li>Added a "<b>Chromosome CNV &amp; Annotation Navigator</b>", activated by clicking on a displayed figure. The Navigator allows
 	you to zoom into YMAP plots to better identify genome CNV or LOH coordinates. If GFF annotations were installed with the reference genome,
 	the Navigator will also show you any annotations overlapping the CNV/LOH analysis bins. Pre-existing datasets will need to be reprocessed
