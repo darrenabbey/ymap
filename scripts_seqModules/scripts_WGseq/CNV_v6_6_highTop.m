@@ -171,7 +171,7 @@ if (Make_figure == true)
 	%-----------------------------------------------------------------------------------------
 	fprintf('\nCommon_CNV data file found, loading.\n');
 	load([projectDir 'CNV_' CNV_verString '.mat']);   % chrom_CNVdata, chroms, fragment_starts, fragment_ends
-	load([projectDir 'Common_CNV.mat']);   \           % CNVplot2, genome_CNV, chrom_in_use
+	load([projectDir 'Common_CNV.mat']);              % CNVplot2, genome_CNV, chrom_in_use
 
 
 	%%========================================================================================
