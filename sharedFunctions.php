@@ -231,47 +231,49 @@ function secureNewDirectory($dir) {
 
 // YMAP logging function.
 function log_stuff($user,$project,$hapmap,$genome,$filename,$message) {
-	// find main Ymap directory, by removing possible ymap subdirectories from path of calling script.
-	$filePath = getcwd();
-	$filePath = str_replace("/scripts_genomes_enhanced_annotations","",$filePath);
-	$filePath = str_replace("/scripts_genomes","",$filePath);
-	$filePath = str_replace("/scripts_seqModules","",$filePath);
-	$filePath = str_replace("/scripts_SnpCghArray","",$filePath);
-	$filePath = str_replace("/scripts_WGseq","",$filePath);
-	$filePath = str_replace("/scripts_hapmaps","",$filePath);
-	$filePath = str_replace("/scripts_ddRADseq","",$filePath);
-
-	// define log file.
+	// 1. define log file name.
+	$logDir = __DIR__ . '/logs';
+	if (!is_dir($logDir)) {
+		@mkdir($logDir, 0775, true);
+	}
 	$log_file = $filePath."/logs/".date('Y-m-d')."_activity.log";
 
-	// check if log file exists, create if not.
-	if (!file_exists($log_file)) {
-		$myfile = fopen($log_file, "w");
-		fwrite($myfile, "Initiate log file: ".date('Y-m-d H:i:s')."\n");
-		fclose($myfile);
-		chmod($log_file, 0666);
+	// 2. Atomically create the file ONLY if it does not exist ('x' mode).
+	$fp = @fopen($log_file, 'x');
+	if ($fp !== false) {
+		if (flock($fp, LOCK_EX)) {
+			fwrite($fp, "Initiate log file: " . date('Y-m-d H:i:s') . PHP_EOL);
+			fflush($fp);
+			flock($fp, LOCK_UN);
+		}
+		fclose($fp);
+		@chmod($log_file, 0666);
 	}
 
-	// add comment to log file.
-	if ( isset($_SERVER["REMOTE_ADDR"]) && (null !== session_id()) ) {
-		$line = date('Y-m-d H:i:s').' - IP:'.$_SERVER["REMOTE_ADDR"].' - SessionID:'.session_id();
-		if (!empty($user)) {       $line = $line.' - user:'.$user;         }
-		if (!empty($project)) {    $line = $line.' - project:'.$project;   }
-		if (!empty($hapmap)) {     $line = $line.' - hapmap:'.$hapmap;     }
-		if (!empty($genome)) {     $line = $line.' - genome:'.$genome;     }
-		if (!empty($filename)) {   $line = $line.' - '.$filename;          }
-		if (!empty($message)) {    $line = $line.' - "'.$message.'"';      }
-		file_put_contents($log_file, $line.PHP_EOL, FILE_APPEND);
-	} else {
-		$line = date('Y-m-d H:i:s').' - IP:[null] - SessionID:[null]';
-		if (!empty($user)) {       $line = $line.' - user:'.$user;         }
-		if (!empty($project)) {    $line = $line.' - project:'.$project;   }
-		if (!empty($hapmap)) {     $line = $line.' - hapmap:'.$hapmap;     }
-		if (!empty($genome)) {     $line = $line.' - genome:'.$genome;     }
-		if (!empty($filename)) {   $line = $line.' - '.$filename;          }
-		if (!empty($message)) {    $line = $line.' - "'.$message.'"';      }
-		file_put_contents($log_file, $line.PHP_EOL, FILE_APPEND);
+	// 3. Build the log entry cleanly.
+	$ip = $_SERVER['REMOTE_ADDR'] ?? '[null]';
+	$sid = (session_status() === PHP_SESSION_ACTIVE && session_id() !== '') ? session_id() : '[null]';
+
+	$parts = [
+		date('Y-m-d H:i:s'),
+		'IP:' . $ip,
+		'SessionID:' . $sid,
+	];
+
+	if (!empty($user))     { $parts[] = 'user:' . $user; }
+	if (!empty($project))  { $parts[] = 'project:' . $project; }
+	if (!empty($hapmap))   { $parts[] = 'hapmap:' . $hapmap; }
+	if (!empty($genome))   { $parts[] = 'genome:' . $genome; }
+	if (!empty($filename)) { $parts[] = $filename; }
+	if (!empty($message))  {
+		$cleanMessage = str_replace(["\r", "\n"], ['\r', '\n'], $message);
+		$parts[] = '"' . $cleanMessage . '"';
 	}
+
+	$line = implode(' - ', $parts) . PHP_EOL;
+
+	// 4. Atomic append with exclusive lock.
+	file_put_contents($log_file, $line, FILE_APPEND | LOCK_EX);
 }
 
 
