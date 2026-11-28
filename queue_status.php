@@ -44,8 +44,10 @@
 						} else {
 							// Unrecognized queue entry.
 						}
-						$salt            = $line_parts[3];
-						$status          = $line_parts[4];
+						$salt        = $line_parts[3];
+						$status      = $line_parts[4];
+						$initMessage = $line_parts[5];
+						$jobMode     = (stripos($initMessage, 'update') !== false) ? 'update' : 'new';
 
 						$entry   = [];
 						$entry[] = $time;
@@ -54,6 +56,7 @@
 						$entry[] = $salt;
 						$entry[] = $status;
 						$entry[] = $entryType;
+						$entry[] = $jobMode;   // 'update' or 'new'
 
 						if ($status == "init") {
 							$init_list[] = $entry;
@@ -69,6 +72,7 @@
 	}
 	$count_queue_done = sizeof($end_list);
 
+
 	// 2. Drop start/end entries from init queue list.
 	foreach ($start_list as $key1 => $start_entry) {
 		$count = sizeof($init_list);
@@ -81,6 +85,8 @@
 			$init_salt     = $init_entry[3];
 			if (($start_user == $init_user) && ($start_name == $init_name) && ($start_salt == $init_salt)) {
 				$new_key = $count-$key2-1;
+				// Copy jobMode ('update' or 'new') from init entry onto start entry
+				$start_list[$key1][6] = $init_list[$new_key][6] ?? 'new';
 				array_splice($init_list, $new_key, 1);
 				break;
 			}
@@ -103,7 +109,7 @@
 		}
 	}
 	$count_queue_initialized = sizeof($init_list);
-	//print_r($start_list);
+
 
 	// 3. Drop end entries from start queue list.
 	foreach ($end_list as $key1 => $end_entry) {
@@ -123,6 +129,7 @@
 		}
 	}
 	$count_queue_working = sizeof($start_list);
+
 
 	// 4. Drop active projects/genomes/hapmaps without a 'bulk.txt' file.
 	$count = sizeof($start_list);
@@ -150,6 +157,20 @@
 		}
 	}
 	$count_queue_working = sizeof($start_list);
+
+
+	// 5. Count active 'new' vs 'update' jobs directly from parsed queue log entries.
+	$queue_status_new    = 0;
+	$queue_status_update = 0;
+	foreach (array_merge($init_list, $start_list) as $entry) {
+		if (($entry ?? 'new') === 'update') {
+			$queue_status_update++;
+		} else {
+			$queue_status_new++;
+		}
+	}
+
+
 
 	if ($calledBy === "cli") {
 		//===========================================================

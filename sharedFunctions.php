@@ -345,7 +345,8 @@ function queue_init($user,$project,$genome,$hapmap,$message) {
 	$filePath = str_replace("/scripts_ddRADseq","",$filePath);
 
 	// define log file.
-	$log_file = $filePath."/queue/".date('Y-m-d')."_queue.log";
+	$queueDir = $filePath."/queue";
+	$log_file = $queueDir."/".date('Y-m-d')."_queue.log";
 
 	// check if log file exists, create if not.
 	if (!file_exists($log_file)) {
@@ -355,11 +356,52 @@ function queue_init($user,$project,$genome,$hapmap,$message) {
 		chmod($log_file, 0666);
 	}
 
+	// Lock queue log updates to prevent same-second race conditions (shared lock with queue_reinit)
+	$lockHandle = @fopen($queueDir."/.queue_init.lock", "c");
+	if ($lockHandle) {
+		flock($lockHandle, LOCK_EX);
+	}
+
+	// Prevent duplicate 'init' if an active (non-stale) 'init' for this target has not yet ended
+	$targetTag = !empty($project) ? " - project:".$project." - "
+		   : (!empty($genome) ? " - genome:".$genome." - "
+		   : (!empty($hapmap) ? " - hapmap:".$hapmap." - " : ""));
+
+	if ($targetTag !== "") {
+		$queueLogs = glob($queueDir."/*_queue.log") ?: [];
+		sort($queueLogs, SORT_STRING);
+		$pendingCount = 0;
+		$cutoffTs = time() - 86400; // Ignore unclosed 'init' entries older than 24 hours
+
+		foreach ($queueLogs as $qLog) {
+			$existingLines = file($qLog, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+			foreach ($existingLines as $existingLine) {
+				if (str_contains($existingLine, " - user:".$user.$targetTag)) {
+					$lineTs = strtotime(substr($existingLine, 0, 19));
+					if ($lineTs !== false && $lineTs < $cutoffTs) { continue; }
+					if (str_ends_with($existingLine, " - init") || str_contains($existingLine, " - init - ")) {
+						$pendingCount++;
+					} elseif (str_ends_with($existingLine, " - end") || str_contains($existingLine, " - end - ")) {
+						$pendingCount = max(0, $pendingCount - 1);
+					}
+				}
+			}
+		}
+
+		if ($pendingCount > 0) {
+			if ($lockHandle) {
+				flock($lockHandle, LOCK_UN);
+				fclose($lockHandle);
+			}
+			return; // Currently queued or running; skip duplicate init line
+		}
+	}
+
 	// add comment to log file.
 	$line = date('Y-m-d H:i:s');
 	$line = $line.' - user:'.$user;
 
-	// Salt defind during daemon processing.
+	// Salt defined during daemon processing.
 	$salt_string = get_salt($user,$project,$genome,$hapmap);
 	if (!empty($project)) {
 		$line = $line.' - project:'.$project.' - '.$salt_string;
@@ -371,6 +413,11 @@ function queue_init($user,$project,$genome,$hapmap,$message) {
 	$line = $line.' - init';
 	if (!empty($message)) {   $line = $line.' - '.$message;           }
 	file_put_contents($log_file, $line.PHP_EOL, FILE_APPEND);
+
+	if ($lockHandle) {
+		flock($lockHandle, LOCK_UN);
+		fclose($lockHandle);
+	}
 }
 function queue_reinit($user,$project,$genome,$hapmap,$message) {
 	// find main Ymap directory, by removing possible ymap subdirectories from path of calling script.
@@ -384,6 +431,12 @@ function queue_reinit($user,$project,$genome,$hapmap,$message) {
 	$filePath = str_replace("/scripts_ddRADseq","",$filePath);
 
 	if (!empty($project)) {
+		$projDir = $filePath."/users/".$user."/projects/".$project;
+
+		// Prevent duplicate queue entries if project is already actively running
+		// (or already queued by a different script than the current caller)
+		if (is_file($projDir."/working.txt")) { return; }
+
 		// Add an update.txt file into project to let queue know it is an update process.
 		$update_file = $filePath."/users/".$user."/projects/".$project."/update.txt";
 		$myfile = fopen($update_file, "w");
@@ -393,12 +446,56 @@ function queue_reinit($user,$project,$genome,$hapmap,$message) {
 	}
 
 	// check if queue log file exists, create if not.
-	$log_file = $filePath."/queue/".date('Y-m-d')."_queue.log";
+	$queueDir = $filePath."/queue";
+	$log_file = $queueDir."/".date('Y-m-d')."_queue.log";
 	if (!file_exists($log_file)) {
 		$myfile = fopen($log_file, "w");
 		fwrite($myfile, "");
 		fclose($myfile);
 		chmod($log_file, 0666);
+	}
+
+	// Lock queue log updates to prevent same-second race conditions
+	$lockHandle = @fopen($queueDir."/.queue_reinit.lock", "c");
+	if ($lockHandle) {
+		flock($lockHandle, LOCK_EX);
+	}
+
+	// Prevent duplicate 'init' entries for the same user + target in today's queue log
+	$targetTag = !empty($project) ? " - project:".$project." - "
+		  : (!empty($genome) ? " - genome:".$genome." - "
+		  : (!empty($hapmap) ? " - hapmap:".$hapmap." - " : ""));
+
+	if ($targetTag !== "") {
+		$queueLogs = glob($queueDir."/*_queue.log") ?: [];
+		sort($queueLogs, SORT_STRING);
+		$pendingCount = 0;
+		$cutoffTs = time() - 86400; // Ignore unclosed 'init' entries older than 24 hours
+
+		foreach ($queueLogs as $qLog) {
+			$existingLines = file($qLog, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+			foreach ($existingLines as $existingLine) {
+				if (str_contains($existingLine, " - user:".$user.$targetTag)) {
+					$lineTs = strtotime(substr($existingLine, 0, 19));
+					if ($lineTs !== false && $lineTs < $cutoffTs) {
+						continue;
+					}
+					if (str_ends_with($existingLine, " - init") || str_contains($existingLine, " - init - ")) {
+						$pendingCount++;
+					} elseif (str_ends_with($existingLine, " - end") || str_contains($existingLine, " - end - ")) {
+						$pendingCount = max(0, $pendingCount - 1);
+					}
+				}
+			}
+		}
+
+		if ($pendingCount > 0) {
+			if ($lockHandle) {
+				flock($lockHandle, LOCK_UN);
+				fclose($lockHandle);
+			}
+			return; // Currently queued or running; skip duplicate init line
+		}
 	}
 
 	// add comment to log file.
@@ -417,6 +514,11 @@ function queue_reinit($user,$project,$genome,$hapmap,$message) {
 	$line = $line.' - init';
 	if (!empty($message)) {   $line = $line.' - '.$message;           }
 	file_put_contents($log_file, $line.PHP_EOL, FILE_APPEND);
+
+	if ($lockHandle) {
+		flock($lockHandle, LOCK_UN);
+		fclose($lockHandle);
+	}
 }
 function queue_start($user,$project,$genome,$hapmap,$message) {
 	// find main Ymap directory, by removing possible ymap subdirectories from path of calling script.

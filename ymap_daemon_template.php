@@ -158,7 +158,54 @@ BASE_DIR_temp
 
 
 			//========================================================================
-			// 3. Drop start entries that match end list.
+			// 3. Deduplicate and prune orphaned init entries (missing dir, missing
+			//    bulk.txt, or already completed) so head-of-line never stalls.
+			//------------------------------------------------------------------------
+			$seenInitTargets = [];
+			$cleanedInitList = [];
+			$todayQueueLog   = $queue_dir.date('Y-m-d')."_queue.log";
+
+			foreach ($init_list as $iEntry) {
+				$iTime = $iEntry[0];
+				$iUser = $iEntry[1];
+				$iName = $iEntry[2];
+				$iSalt = $iEntry[3];
+				$iType = $iEntry[5];
+				$targetKey = $iUser.":".$iType.":".$iName;
+
+				$targetDir = "";
+				if ($iType == "project") {
+					$targetDir = $base_dir."/users/".$iUser."/projects/".$iName."/";
+				} elseif ($iType == "genome") {
+					$targetDir = $base_dir."/users/".$iUser."/genomes/".$iName."/";
+				} elseif ($iType == "hapmap") {
+					$targetDir = $base_dir."/users/".$iUser."/hapmaps/".$iName."/";
+				}
+
+				// Auto-close duplicate init entries for the same target, or entries whose
+				// directory/bulk.txt is missing or whose project already has complete.txt
+				$isDuplicate = isset($seenInitTargets[$targetKey]);
+				$isInvalid   = ($targetDir === ""
+						|| !is_dir($targetDir)
+						|| !file_exists($targetDir."bulk.txt")
+						|| file_exists($targetDir."complete.txt"));
+
+				if ($isDuplicate || $isInvalid) {
+					$reason  = $isDuplicate ? "duplicate_init_closed" : "orphaned_or_complete_closed";
+					$endLine = date('Y-m-d H:i:s')." - user:".$iUser." - ".$iType.":".$iName." - ".$iSalt." - end - ".$reason.PHP_EOL;
+					@file_put_contents($todayQueueLog, $endLine, FILE_APPEND | LOCK_EX);
+					continue;
+				}
+
+				$seenInitTargets[$targetKey] = true;
+				$cleanedInitList[] = $iEntry;
+			}
+			$init_list = $cleanedInitList;
+			$count_queue_initialized = sizeof($init_list);
+
+
+			//========================================================================
+			// 4. Drop start entries that match end list.
 			//------------------------------------------------------------------------
 			foreach ($end_list as $key1 => $end_entry) {
 				$count = sizeof($start_list);
@@ -180,7 +227,7 @@ BASE_DIR_temp
 
 
 			//========================================================================
-			// 4. Drop start entries without a 'bulk.txt' file.
+			// 5. Drop start entries without a 'bulk.txt' file.
 			//------------------------------------------------------------------------
 			$count = sizeof($start_list);
 			foreach (array_reverse($start_list) as $key1 => $entry) {
@@ -207,68 +254,6 @@ BASE_DIR_temp
 				}
 			}
 			$count_queue_working = sizeof($start_list);
-
-
-//			//========================================================================
-//			// 5. Drop init and start entries that have a salt file mismatch.
-//			//------------------------------------------------------------------------
-//			$count = sizeof($init_list);
-//			foreach (array_reverse($init_list) as $key1 => $entry) {
-//				$userName  = $entry[1];
-//				$entryType = $entry[5];
-//				$entryName = $entry[2];
-//				$entrySalt = $entry[3];
-//				if ($entryType == "project") {
-//					$Directory = $base_dir."/users/".$userName."/projects/".$entryName."/";
-//					$foundSalt = trim(file_get_contents($Directroy'salt.txt'));
-//					if ($entrySalt !== $foundSalt) {
-//						array_splice($start_list, $count-$key1-1, 1);
-//					}
-//				} elseif ($entryType == "genome") {
-//					$Directory = $base_dir."/users/".$userName."/genomes/".$entryName."/";
-//					$foundSalt = trim(file_get_contents($Directroy'salt.txt'));
-//					if ($entrySalt !== $foundSalt) {
-//						array_splice($start_list, $count-$key1-1, 1);
-//					}
-//				} elseif ($entryType == "hapmap") {
-//					$Directory = $base_dir."/users/".$userName."/hapmaps/".$entryName."/";
-//					$foundSalt = trim(file_get_contents($Directroy'salt.txt'));
-//					if ($entrySalt !== $foundSalt) {
-//						array_splice($start_list, $count-$key1-1, 1);
-//					}
-//				} else {
-//					// Something went wrong.
-//				}
-//			}
-//			$count = sizeof($start_list);
-//			foreach (array_reverse($start_list) as $key1 => $entry) {
-//				$userName  = $entry[1];
-//				$entryType = $entry[5];
-//				$entryName = $entry[2];
-//				$entrySalt = $entry[3];
-//				if ($entryType == "project") {
-//					$Directory = $base_dir."/users/".$userName."/projects/".$entryName."/";
-//					$foundSalt = trim(file_get_contents($Directroy'salt.txt'));
-//					if ($entrySalt !== $foundSalt) {
-//						array_splice($start_list, $count-$key1-1, 1);
-//					}
-//				} elseif ($entryType == "genome") {
-//					$Directory = $base_dir."/users/".$userName."/genomes/".$entryName."/";
-//					$foundSalt = trim(file_get_contents($Directroy'salt.txt'));
-//					if ($entrySalt !== $foundSalt) {
-//						array_splice($start_list, $count-$key1-1, 1);
-//					}
-//				} elseif ($entryType == "hapmap") {
-//					$Directory = $base_dir."/users/".$userName."/hapmaps/".$entryName."/";
-//					$foundSalt = trim(file_get_contents($Directroy'salt.txt'));
-//					if ($entrySalt !== $foundSalt) {
-//						array_splice($start_list, $count-$key1-1, 1);
-//					}
-//				} else {
-//					// Something went wrong.
-//				}
-//			}
-//			$count_queue_working = sizeof($start_list);
 
 
 			//========================================================================
@@ -381,60 +366,75 @@ BASE_DIR_temp
 			// 8. Fire off YMAP processes.
 			//------------------------------------------------------------------------
 			if (($count_queue_working < $MAX_QUEUE_PARALLEL) && ($count_queue_initialized >= 1)) {
-				//=============================
-				// Call YMAP processes.
-				//-----------------------------
-				// Grab the first entry from the init list.
-				$userName  = $init_list[0][1];
-				$entryName = $init_list[0][2];
-				$entryType = $init_list[0][5];
-
-				//print_r($userName.":".$entryName.":".$entryType."\n");
-
-				if ($entryType == "project") {
-					$dir  = $base_dir."users/".$userName."/projects/".$entryName."/";
-				} elseif ($entryType == "genome") {
-					$dir   = $base_dir."users/".$userName."/genomes/".$entryName."/";
-				} elseif ($entryType == "hapmap") {
-					$dir   = $base_dir."users/".$userName."/hapmaps/".$entryName."/";
+				// Track targets currently active in $start_list so two workers never collide on the same target
+				$activeTargets = [];
+				foreach ($start_list as $sEntry) {
+					$activeTargets[$sEntry[1].":".$sEntry[5].":".$sEntry[2]] = true;
 				}
-				//print_r("# ".$dir."\n");
-				if (is_dir($dir)) {
+
+				// Grab the first initialized entry not already running
+				$nextEntry = null;
+				foreach ($init_list as $candidate) {
+					$candKey = $candidate[1].":".$candidate[5].":".$candidate[2];
+					if (!isset($activeTargets[$candKey])) {
+						$nextEntry = $candidate;
+						break;
+					}
+				}
+
+				if ($nextEntry !== null) {
+					// Grab the first entry from the init list.
+					$userName  = $init_list[0][1];
+					$entryName = $init_list[0][2];
+					$entryType = $init_list[0][5];
+
+					//print_r($userName.":".$entryName.":".$entryType."\n");
+
 					if ($entryType == "project") {
-						// Construct filename string from 'datafiles.txt' file.
-						if (file_exists($dir."datafiles.txt")) {
-							$filename_string = trim(file_get_contents($dir."datafiles.txt"));
-							$filename_lines  = preg_split("/\r\n|\n|\r/", $filename_string);
-
-							if (sizeof($filename_lines) == 2) {
-								$filename1 = $filename_lines[0];
-								$filename2 = $filename_lines[1];
-								$fileName  = $filename1.",".$filename2;
-							} else {
-								$fileName  = $filename_lines[0];
-							}
-						} else {
-							$fileName = "";
-						}
-
-						// Construct dataformat string from 'dataFormat.txt' file.
-						if (file_exists($dir."dataFormat.txt")) {
-							$dataformat_string = file_get_contents($dir."/dataFormat.txt");
-						}
-						$dataformat_lines  = preg_split("/:/", $dataformat_string);
-
-						if ((int)$dataformat_lines[1] == 0) {
-							$dataFormat = "WGseq_single";
-						} else {
-						 	$dataFormat = "WGseq_paired";
-						}
-						project_process($base_dir,$userName,$entryName,$dataFormat,$fileName,$dir);
+						$dir  = $base_dir."users/".$userName."/projects/".$entryName."/";
 					} elseif ($entryType == "genome") {
-						//print_r("# ".$userName.":".$entryName.":".$entryType." trying to start.\n");
-						genome_process($base_dir,$userName,$entryName,$dir);
+						$dir   = $base_dir."users/".$userName."/genomes/".$entryName."/";
 					} elseif ($entryType == "hapmap") {
-					} else {
-						// Something went wrong.
+						$dir   = $base_dir."users/".$userName."/hapmaps/".$entryName."/";
+					}
+					//print_r("# ".$dir."\n");
+					if (is_dir($dir)) {
+						if ($entryType == "project") {
+							// Construct filename string from 'datafiles.txt' file.
+							if (file_exists($dir."datafiles.txt")) {
+								$filename_string = trim(file_get_contents($dir."datafiles.txt"));
+								$filename_lines  = preg_split("/\r\n|\n|\r/", $filename_string);
+
+								if (sizeof($filename_lines) == 2) {
+									$filename1 = $filename_lines[0];
+									$filename2 = $filename_lines[1];
+									$fileName  = $filename1.",".$filename2;
+								} else {
+									$fileName  = $filename_lines[0];
+								}
+							} else {
+								$fileName = "";
+							}
+
+							// Construct dataformat string from 'dataFormat.txt' file.
+							if (file_exists($dir."dataFormat.txt")) {
+								$dataformat_string = file_get_contents($dir."/dataFormat.txt");
+							}
+							$dataformat_lines  = preg_split("/:/", $dataformat_string);
+
+							if ((int)$dataformat_lines[1] == 0) {
+								$dataFormat = "WGseq_single";
+							} else {
+							 	$dataFormat = "WGseq_paired";
+							}
+							project_process($base_dir,$userName,$entryName,$dataFormat,$fileName,$dir);
+						} elseif ($entryType == "genome") {
+							//print_r("# ".$userName.":".$entryName.":".$entryType." trying to start.\n");
+							genome_process($base_dir,$userName,$entryName,$dir);
+						} elseif ($entryType == "hapmap") {
+						} else {
+							// Something went wrong.
+						}
 					}
 				}
 			}
