@@ -57,7 +57,7 @@
 
 	// Delete pre-existing final output files.
 	fwrite($logOutput, "Cleaning up old output files.\n");
-	$projectFiles   = preg_grep('~\.(png|eps|bed|gff3)$~', scandir($project_dir));
+	$projectFiles   = preg_grep('~\.(png|eps|bed|gff3|tif|tsv)$~', scandir($project_dir));
 	foreach ($projectFiles as $file) {
 		fwrite($logOutput, "\t".$file."\n");
 		unlink($project_dir.$file);
