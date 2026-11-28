@@ -14,8 +14,31 @@ main_dir="$4";
 projectDirectory="$main_dir/users/$user/projects/$project";
 logName="$projectDirectory/process_log.txt";
 
+
 ## Error handling in case something crashes.
-trap 'cd $main_dir"/scripts_seqModules/scripts_WGseq/"; bash queue_end.sh "$user" "$project" "$main_dir" "$logName" "Something went wrong. project.WGseq.hapmap.install_4.sh:$LINENO"; install /dev/null "$projectDirectory/error.txt"; echo -e "Something went wrong. project.WGseq.hapmap.install_4.sh:$LINENO" >> "$projectDirectory/error.txt"; cd $main_dir; exit 1;' ERR;
+handle_error() {
+	local err_line="$1"
+	local err_source="${2:-${BASH_SOURCE[1]:-unknown}}"
+	# Disable further ERR traps inside the handler to prevent recursive loops
+	trap - ERR
+	set +e
+
+	local err_msg="Something went wrong. ${err_source##*/}:${err_line}"
+
+	# Write error.txt safely inside the isolated project directory
+	printf '%s\n' "$err_msg" >> "${projectDirectory}/error.txt"
+
+	# Run queue_end.sh inside a subshell so directory changes don't affect the main shell
+	{
+		cd "${main_dir}/scripts_seqModules/scripts_WGseq/" || exit 1
+		bash queue_end.sh "$user" "$project" "$main_dir" "$logName" "$err_msg"
+	)
+
+	cd "$main_dir" || true
+	exit 1
+}
+trap 'handle_error "$LINENO" "${BASH_SOURCE[0]}"' ERR
+
 
 script_dir=$(pwd);
 
@@ -30,34 +53,53 @@ echo -e "\thapmap   = $hapmap";
 echo -e "\tmain_dir = $main_dir";
 echo -e "";
 
+
 check_octave_crash() {
-	local error_file="$projectDirectory/error.txt";
-	if [ -f "$error_file" ]; then
-		local error_info clean_info failed_message failed_script failed_line;
+	local octave_exit_code="${1:-0}"
+	local error_file="$projectDirectory/error.txt"
 
-		error_info=$(cat "$error_file");
-		clean_info="${error_info#*Something went wrong. }";
+	if [ -f "$error_file" ] || [ "$octave_exit_code" -ne 0 ]; then
+		local error_info clean_info failed_message failed_script failed_line
 
-		failed_message="${clean_info#*|}";
-		failed_script="${clean_info%%:*}";
+		if [ -f "$error_file" ]; then
+			error_info=$(cat "$error_file")
+			clean_info="${error_info#*Something went wrong. }"
 
-		failed_line="${clean_info%%|*}";
-		failed_line="${failed_line#*:}";
+			if [[ "$clean_info" == *":"*"|"* ]]; then
+				failed_message="${clean_info#*|}"
+				failed_script="${clean_info%%:*}"
+				failed_line="${clean_info%%|*}"
+				failed_line="${failed_line#*:}"
+			else
+				failed_script="unknown"
+				failed_line="unknown"
+				failed_message="$clean_info"
+			fi
+		else
+			failed_script="octave_runtime"
+			failed_line="N/A"
+			failed_message="Octave exited abnormally with status $octave_exit_code (check $logName for details)"
+		fi
 
-		echo -e "\n[ERROR] Pipeline halted! Octave crashed in script: $failed_script at line: $failed_line" >> "$logName";
-		echo -e "[ERROR] Reason: $failed_message" >> "$logName";
-		echo -e "[ERROR] Terminating Bash script execution immediately.\n";
+		{
+			echo -e "\n[ERROR] Pipeline halted! Octave crashed in script: $failed_script at line: $failed_line"
+			echo -e "[ERROR] Reason: $failed_message"
+			echo -e "[ERROR] Terminating Bash script execution immediately.\n"
+		} >> "$logName"
 
-		cd $main_dir"/scripts_seqModules/scripts_WGseq/";
-		bash cleaning_WGseq.sh "$user" "$project" "$main_dir" 2>> $logName;
-		bash queue_end.sh "$user" "$project" "$main_dir" "$logName" "project.WGseq.install_4.sh completed.";
-		cd $main_dur;
-		touch $projectDirectory/working.txt;
-		rm $projectDirectory/complete.txt;
+                (
+			cd "$main_dir/scripts_seqModules/scripts_WGseq/" || exit 1
+			bash cleaning_WGseq.sh "$user" "$project" "$main_dir" >> "$logName" 2>&1
+			bash queue_end.sh "$user" "$project" "$main_dir" "$logName" "project.WGseq.install_4.sh completed."
+		)
 
-		exit 1;
+		touch "$projectDirectory/working.txt"
+		rm -f "$projectDirectory/complete.txt"
+
+		exit 1
 	fi
 }
+
 
 log_compiled_script() {
 	local source_script="${1:-}";
@@ -75,12 +117,15 @@ log_compiled_script() {
 		return 1;
 	fi;
 
-	# Log a header showing which script/line triggered this dump, then log the file contents
-	printf "\t|\t=== Compiled script: %s (called from %s:%s) ===\n" \
-		"$source_script" "$caller_script" "$caller_line" >> "$destination_log"
+	local tab=$'\t'
 
-	# Double backslashes and prepend the '\t|\t' log prefix in a single pass.
-	sed -e 's/\\/\\\\/g' -e "s/^/$'\t'|$'\t'/" "$source_script" >> "$destination_log";
+	# Log header and indented script contents in a single append stream
+	{
+		printf "\t|\t=== Compiled script: %s (called from %s:%s) ===\n" \
+			"$source_script" "$caller_script" "$caller_line"
+
+		sed -e 's/\\/\\\\/g' -e "s/^/${tab}|${tab}/" "$source_script"
+	} >> "$destination_log"
 }
 
 
@@ -162,7 +207,20 @@ cat << EOF > "$outputName"
 function [] = processing1()
 	pkg load io;
 	pkg load statistics;
+	warning('off', 'Octave:addpath-pkg');
 	pkg load matgeom;
+	warning('on', 'Octave:addpath-pkg');
+
+	% Use qt if a display (real or xvfb) is active; otherwise fall back to gnuplot.
+	if (!isempty(getenv('DISPLAY')) && any(strcmp(available_graphics_toolkits(), 'qt')))
+		graphics_toolkit('qt');
+		set(0, 'defaultfigurevisible', 'off');
+	else
+		graphics_toolkit('gnuplot');
+		warning('off', 'Octave:gnuplot-graphics-toolkit');
+		warning('off', 'Octave:latex-markup-not-supported');
+	end;
+
 	diary('$projectDirectory/octave.CNV_and_GCbias.log');
 	cd "$main_dir/scripts_seqModules/scripts_WGseq";
 	try
@@ -179,10 +237,16 @@ EOF
 log_compiled_script "$outputName" "$logName";
 
 echo -e "\t\tCalling OCTAVE for CNV analysis." >> $logName;
-cd "$projectDirectory";
-$octave_exec "$outputName";
-cd "$script_dir";
-check_octave_crash;
+octave_exit_code=0
+(
+	cd "$projectDirectory";
+	if command -v xvfb-run >/dev/null 2>&1; then
+		xvfb-run -a $octave_exec --no-gui "$outputName" 2>> $logName;
+	else
+		$octave_exec --no-gui "$outputName" 2>> $logName;
+	fi
+} || octave_exit_code=$?
+check_octave_crash "$octave_exit_code"
 
 
 ##==============================================================================
@@ -201,7 +265,20 @@ echo -e "\t\toutputName = "$outputName >> $logName;
 
 cat << EOF > "$outputName"
 function [] = processing2()
+	warning('off', 'Octave:addpath-pkg');
 	pkg load matgeom;
+	warning('on', 'Octave:addpath-pkg');
+
+	% Use qt if a display (real or xvfb) is active; otherwise fall back to gnuplot.
+	if (!isempty(getenv('DISPLAY')) && any(strcmp(available_graphics_toolkits(), 'qt')))
+		graphics_toolkit('qt');
+		set(0, 'defaultfigurevisible', 'off');
+	else
+		graphics_toolkit('gnuplot');
+		warning('off', 'Octave:gnuplot-graphics-toolkit');
+		warning('off', 'Octave:latex-markup-not-supported');
+	end;
+
 	diary('$projectDirectory/octave.ChARM.log');
 	cd "$main_dir/scripts_seqModules/scripts_WGseq";
 	try
@@ -218,10 +295,16 @@ EOF
 log_compiled_script "$outputName" "$logName";
 
 echo -e "\t\tCalling OCTAVE for ChARM analysis." >> $logName;
-cd "$projectDirectory";
-$octave_exec "$outputName";
-cd "$script_dir";
-check_octave_crash;
+octave_exit_code=0
+(
+	cd "$projectDirectory";
+	if command -v xvfb-run >/dev/null 2>&1; then
+		xvfb-run -a $octave_exec --no-gui "$outputName" 2>> $logName;
+	else
+		$octave_exec --no-gui "$outputName" 2>> $logName;
+	fi
+} || octave_exit_code=$?
+check_octave_crash "$octave_exit_code"
 
 
 ##==============================================================================
@@ -272,7 +355,20 @@ echo -e "\t\toutputName = $outputName" >> $logName;
 
 cat << EOF > "$outputName"
 function [] = processing3()
+	warning('off', 'Octave:addpath-pkg');
 	pkg load matgeom;
+	warning('on', 'Octave:addpath-pkg');
+
+	% Use qt if a display (real or xvfb) is active; otherwise fall back to gnuplot.
+	if (!isempty(getenv('DISPLAY')) && any(strcmp(available_graphics_toolkits(), 'qt')))
+		graphics_toolkit('qt');
+		set(0, 'defaultfigurevisible', 'off');
+	else
+		graphics_toolkit('gnuplot');
+		warning('off', 'Octave:gnuplot-graphics-toolkit');
+		warning('off', 'Octave:latex-markup-not-supported');
+	end;
+
 	diary('$projectDirectory/octave.SNP_analysis.log');
 	cd "$main_dir/scripts_seqModules/scripts_WGseq";
 	try
@@ -289,10 +385,16 @@ EOF
 log_compiled_script "$outputName" "$logName";
 
 echo -e "\t\tCalling OCTAVE for SNP/hapmap analysis." >> $logName;
-cd "$projectDirectory";
-$octave_exec "$outputName";
-cd "$script_dir";
-check_octave_crash;
+octave_exit_code=0
+(
+	cd "$projectDirectory";
+	if command -v xvfb-run >/dev/null 2>&1; then
+		xvfb-run -a $octave_exec --no-gui "$outputName" 2>> $logName;
+	else
+		$octave_exec --no-gui "$outputName" 2>> $logName;
+	fi
+} || octave_exit_code=$?
+check_octave_crash "$octave_exit_code"
 
 
 ##==============================================================================
@@ -311,7 +413,20 @@ echo -e "\t\toutputName = $outputName" >> $logName;
 
 cat << EOF > "$outputName"
 function [] = processing4()
+	warning('off', 'Octave:addpath-pkg');
 	pkg load matgeom;
+	warning('on', 'Octave:addpath-pkg');
+
+	% Use qt if a display (real or xvfb) is active; otherwise fall back to gnuplot.
+	if (!isempty(getenv('DISPLAY')) && any(strcmp(available_graphics_toolkits(), 'qt')))
+		graphics_toolkit('qt');
+		set(0, 'defaultfigurevisible', 'off');
+	else
+		graphics_toolkit('gnuplot');
+		warning('off', 'Octave:gnuplot-graphics-toolkit');
+		warning('off', 'Octave:latex-markup-not-supported');
+	end;
+
 	diary('$projectDirectory/octave.final_figs.log');
 	cd "$main_dir/scripts_seqModules/scripts_WGseq";
 	try
@@ -328,10 +443,17 @@ EOF
 log_compiled_script "$outputName" "$logName";
 
 echo -e "\t\tCalling OCTAVE for CNV/SNP/hapmap analysis." >> $logName;
-cd "$projectDirectory";
-$octave_exec "$outputName";
-cd "$script_dir";
-check_octave_crash;
+octave_exit_code=0
+(
+	cd "$projectDirectory";
+	if command -v xvfb-run >/dev/null 2>&1; then
+		xvfb-run -a $octave_exec --no-gui "$outputName" 2>> $logName;
+	else
+		$octave_exec --no-gui "$outputName" 2>> $logName;
+	fi
+} || octave_exit_code=$?
+check_octave_crash "$octave_exit_code"
+
 
 echo -e "finished final figure processing." >> $condensedLog;
 
