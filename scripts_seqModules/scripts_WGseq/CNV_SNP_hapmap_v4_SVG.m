@@ -1,4 +1,4 @@
-function [] = CNV_SNP_hapmap_v4_highTop(main_dir,user,genomeUser,project,hapmap,genome,ploidyEstimateString,ploidyBaseString, SNP_verString,LOH_verString,CNV_verString,displayBREAKS);
+function [] = CNV_SNP_hapmap_v4_SVG(main_dir,user,genomeUser,project,hapmap,genome,ploidyEstimateString,ploidyBaseString, SNP_verString,LOH_verString,CNV_verString,displayBREAKS);
 addpath('../');
 
 workingDir      = [main_dir '/users/' user '/projects/' project '/'];
