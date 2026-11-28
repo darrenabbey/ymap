@@ -17,15 +17,28 @@ ET.register_namespace("", SVG_NS)
 
 
 def format_gene_entry(attributes_str):
+	id_match    = re.search(r'(?:^|;)ID=([^;\n"\']+)', attributes_str)
 	locus_match = re.search(r'(?:^|;)locus_tag=([^;\n"\']+)', attributes_str)
 	name_match  = re.search(r'(?:^|;)Name=([^;\n"\']+)', attributes_str)
 	note_match  = re.search(r'(?:^|;)Note=([^;\n"\']+)', attributes_str)
 
+	id_val    = unquote(id_match.group(1)).strip()    if id_match    else None
 	locus_val = unquote(locus_match.group(1)).strip() if locus_match else None
 	name_val  = unquote(name_match.group(1)).strip()  if name_match  else None
 	note_val  = unquote(note_match.group(1)).strip()  if note_match  else None
 
-	header = " / ".join([p for p in [name_val, locus_val] if p]) or "Unnamed feature"
+	# Normalize ID (strip common "gene-" prefix) to check if Name is redundant
+	norm_id = re.sub(r'^gene[-:]', '', id_val, flags=re.IGNORECASE) if id_val else None
+
+	parts = []
+	if name_val and name_val != id_val and name_val != norm_id:
+		parts.append(name_val)
+	if locus_val and locus_val not in parts:
+		parts.append(locus_val)
+	if not parts and (norm_id or id_val):
+		parts.append(norm_id or id_val)
+
+	header = " / ".join(parts) or "Unnamed feature"
 	if note_val:
 		return f"{header}: {note_val}"
 	return header
