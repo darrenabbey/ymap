@@ -342,7 +342,7 @@ $octave_exec "$outputName" 2>> $logName;
 cd "$main_dir";
 check_octave_crash;
 
-echo -e "finished all processing, moving to Cleaning up intermediate WGseq files" >> $condensedLog;
+echo -e "Finished final figure processing." >> $condensedLog;
 
 
 ##==============================================================================
@@ -352,6 +352,7 @@ projectName="${project##*/}";  # Extracts everything after the / in a project na
 projectCNVannotation="$projectDirectory/cnv.ID5273.CNVs.gff3";
 if [[ -f "$genomeDirectory/genome_annotations.gff" ]]
 then
+	echo -e "Updating output GFF file." >> $condensedLog;
 	echo -e "\t\tGenome annotation file (genome_annotations.gff) file installed in used genome, updating project generated GFF file to include overlapping annotations." >> $logName;
 	cd $main_dir"/scripts_seqModules/scripts_WGseq/";
 	python3 findOverlappingAnnotations.py "$projectDirectory/cnv.$projectName.CNVs.gff3" "$genomeDirectory/genome_annotations.gff" > "$projectDirectory/cnv.$projectName.CNVs.gff3.temp" 2>> $logName;
@@ -368,6 +369,7 @@ fi
 projectName="${project##*/}";  # Extracts everything after the / in a project name, if found.
 if [[ -f "$genomeDirectory/genome_annotations.gff" ]]
 then
+	echo -e "Updating SVG files for user interface." >> $condensedLog;
 	echo -e "\t\tGenome annotation file (genome_annotations.gff) installed in used genome, updating project generated SVG files to include overlapping annotations." >> "$logName";
 	cd "$main_dir/scripts_seqModules/scripts_WGseq/";
 
