@@ -19,116 +19,22 @@
   <meta charset="UTF-8">
   <title>YMAP2 — Chromosome CNV &amp; Annotation Navigator</title>
   <style>
-    body {
-      margin: 0;
-      font-family: sans-serif;
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
-      user-select: none;
-    }
-    #project-info {
-      font-weight: bold;
-      margin-right: auto;
-      color: #333;
-      font-size: 15px;
-    }
-    #viewer-hint {
-      font-size: 12px;
-      color: #6b7280;
-    }
-    button {
-      padding: 6px 12px;
-      cursor: pointer;
-      font-size: 14px;
-    }
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    #viewport {
-      flex: 1;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: grab;
-      position: relative;
-    }
-    #viewport:active {
-      cursor: grabbing;
-    }
-    #plot-obj {
-      transform-origin: center center;
-      width: 95vw;
-      height: calc(100vh - 230px);
-      pointer-events: none;
-    }
-    #svg-tooltip {
-      position: fixed;
-      display: none;
-      background: rgba(20, 24, 31, 0.94);
-      color: #fff;
-      padding: 8px 12px;
-      border-radius: 6px;
-      font-size: 13px;
-      line-height: 1.4;
-      pointer-events: none;
-      z-index: 1000;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-      max-width: 380px;
-    }
-    #svg-tooltip strong {
-      display: block;
-      color: #60a5fa;
-      margin-bottom: 3px;
-      font-size: 14px;
-    }
-    #controls {
-      position: relative; /* Anchor for page-centered chromosome buttons */
-      padding: 8px 14px;
-      background: #f4f4f4;
-      border-bottom: 1px solid #ddd;
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      gap: 14px;
-      z-index: 10;
-    }
-    .chr-nav-center {
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    #brand-logo {
-      height: 210px;
-      width: auto;
-      display: block;
-      object-fit: contain;
-      flex-shrink: 0;
-    }
-    #header-content {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 8px;
-      flex: 1;
-      min-width: 0;
-    }
-    .header-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      flex-wrap: wrap;
-    }
+    body { margin: 0; font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; overflow: hidden; user-select: none; }
+    #project-info { font-weight: bold; margin-right: auto; color: #333; font-size: 15px; }
+    #viewer-hint { font-size: 12px; color: #6b7280; }
+    button { padding: 6px 12px; cursor: pointer; font-size: 14px; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    #viewport { flex: 1; width: 100%; height: 100%; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center; cursor: grab; position: relative; }
+    #viewport:active { cursor: grabbing; }
+    #plot-obj { transform-origin: center center; width: 95vw; height: calc(100vh - 230px); pointer-events: none; }
+    #svg-tooltip { position: fixed; display: none; background: rgba(20, 24, 31, 0.94); color: #fff; padding: 8px 12px; border-radius: 6px; font-size: 13px; line-height: 1.4;
+	pointer-events: none; z-index: 1000; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); max-width: 380px; }
+    #svg-tooltip strong { display: block; color: #60a5fa; margin-bottom: 3px; font-size: 14px; }
+    #controls { position: relative; padding: 8px 14px; background: #f4f4f4; border-bottom: 1px solid #ddd; display: flex; flex-direction: row; align-items: center; gap: 14px; z-index: 10; }
+    .chr-nav-center { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; }
+    #brand-logo { height: 210px; width: auto; display: block; object-fit: contain; flex-shrink: 0; }
+    #header-content { display: flex; flex-direction: column; justify-content: center; gap: 8px; flex: 1; min-width: 0; }
+    .header-row { display: flex; align-items: center; gap: 10px; width: 100%; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -181,7 +87,8 @@
       <li><strong>Inspect Annotations:</strong> Hover over any black CNV bin to view genomic coordinates, estimated copy number, and overlapping genes (if GFF annotations were installed for genome). You may need to zoom in to be able to highlight specific CNV estimate bins.</li>
       <li><strong>Copy Bin Data:</strong> Click any highlighted bin to copy its coordinates, copy number, and gene list to your clipboard as tab-separated text.</li>
       <li><strong>Navigate Plot:</strong> Use the mouse wheel to zoom at the cursor, click-and-drag to pan, or click <strong>Rotate 90°</strong> for vertical orientation.</li>
-      <li><strong>Keyboard Shortcuts:</strong> Use <code>[</code> / <code>]</code> for Prev/Next chromosome, <code>Arrow</code> keys to pan (<code>Shift</code> + Arrow for fast pan), <code>+</code> / <code>-</code> to zoom, <code>1</code>–<code>6</code> for preset zoom levels (<code>1×</code> to <code>32×</code>), <code>R</code> to rotate, <code>0</code> to reset, and <code>?</code> for help.</li>
+      <li><strong>Keyboard Shortcuts:</strong> Use <code>[</code> / <code>]</code> for Prev/Next chromosome, <code>Arrow</code> keys to pan (<code>Shift</code> + Arrow for fast pan), <code>+</code> / <code>-</code> to zoom, <code>1</code>–<code>6</code> for preset zoom levels
+	(<code>1×</code> to <code>32×</code>), <code>R</code> to rotate, <code>0</code> to reset, and <code>?</code> for help.</li>
     </ul>
     <button id="btn-close-help" style="float: right;">Close</button>
   </dialog>
