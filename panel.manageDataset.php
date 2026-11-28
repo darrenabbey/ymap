@@ -253,7 +253,7 @@
 		$prefix = "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;";
 
 		foreach($projectFolders_subdir as $key1_=>$subdir) {
-			printProjectFolderInfo($subdir,$projectFolders);
+			printProjectFolderInfo($subdir,$projectFolders,$user);
 
 			// Add initiated (pending upload) projects to UI.
 			foreach($projectFolders_initiated as $key_=>$project) {
@@ -299,28 +299,97 @@
 		echo "\n";
 ?>
 <script type='text/javascript'>
+	async function adminUpdateGroup(groupName, btnEl) {
+		if (!confirm('Queue updates for all completed datasets in "' + groupName + '"?')) { return; }
+		const origText = btnEl.textContent;
+		btnEl.disabled = true;
+		btnEl.textContent = 'Queuing updates...';
+
+		try {
+			const formData = new FormData();
+			formData.append('group', groupName);
+
+			const resp = await fetch('admin_update_group.php', {
+				method: 'POST',
+				body: formData
+			});
+			const data = await resp.json();
+
+			if (data.ok) {
+				btnEl.textContent = 'Queued (' + data.count + ')';
+
+				// Sync all parent YMAP2 panels just like project.update_server.php does
+				if (parent && typeof parent.update_projectsShown_after_new_project === 'function') {
+					parent.update_projectsShown_after_new_project();
+				}
+				if (parent && parent.document) {
+					const visFrame = parent.document.getElementById('panel_visualizeDataset_iframe');
+					if (visFrame) visFrame.contentWindow.location.reload();
+
+					const adminFrame = parent.document.getElementById('panel_admin2_iframe');
+					if (adminFrame) adminFrame.contentWindow.location.reload();
+				}
+
+				setTimeout(() => { window.location.reload(); }, 600);
+			} else {
+				alert('Error: ' + (data.error || 'Failed to queue group updates.'));
+				btnEl.disabled = false;
+				btnEl.textContent = origText;
+			}
+		} catch (err) {
+			alert('Network error while triggering group update.');
+			btnEl.disabled = false;
+			btnEl.textContent = origText;
+		}
+	}
+
 	function loadExternal(imageUrl) {
 		window.open(imageUrl);
 	}
 </script>
 <?php
 	}
-	function printProjectFolderInfo($subdir,$projectFolders) {
+	function printProjectFolderInfo($subdir,$projectFolders,$user) {
 		$key_real = array_search($subdir,$projectFolders);
 		echo "<br><font size='2'><b>".$subdir."</b></font>\n";
 
+		// Admin-only: count completed, unlocked, updatable datasets in this group
+		$isAdmin = file_exists("users/".$user."/admin.txt");
+		$updatableCount = 0;
+		if ($isAdmin) {
+			foreach ($projectFolders as $item) {
+				if (str_starts_with($item, $subdir . "/")) {
+					$pDir = "users/".$user."/projects/".$item;
+					if (!file_exists($pDir."/locked.txt")
+						&& file_exists($pDir."/complete.txt")
+						&& file_exists($pDir."/putative_SNPs_v4.zip")
+						&& file_exists($pDir."/SNP_CNV_v1.zip")) {
+						$updatableCount++;
+					}
+				}
+			}
+		}
+
+		if ($isAdmin && $updatableCount > 0) {
+			$safeSubdir = htmlspecialchars($subdir, ENT_QUOTES);
+			echo " <button id='group_update_".$key_real."' type='button' style='background-color:#FFCCCC;' "
+				. "onclick=\"adminUpdateGroup('".$safeSubdir."', this);\" "
+				. "title='Admin: Update all ".$updatableCount." completed dataset(s) in ".$safeSubdir."'>"
+				. "Update All (".$updatableCount.")</button>\n";
+		}
+
 		// Only allow delete if project group is empty.
-		$foundList = array_filter($projectFolders, function($item) use ($subdir) { return str_contains($item, $subdir); });
+		$foundList = array_filter($projectFolders, function($item) use ($subdir) { return str_starts_with($item, $subdir . "/") || $item === $subdir; });
 		$count = count($foundList);
 		if ($count == 1) {
 			echo "<span id='p_delete_".$key_real."'></span>\n";
-			if (!file_exists("users/".$user."/projects/".$project."/locked.txt")) {
+			if (!file_exists("users/".$user."/projects/".$subdir."/locked.txt")) {
 				echo "<button id='project_delete_".$key_real."' type='button' onclick=\"parent.deleteProjectConfirmation('".$subdir."','".$key_real."');\">Delete</button>";
 			} else {
 				echo "<font size='2' color='red'>[Project group locked for admin review.]</font>";
 			}
 			echo "\t\t\t\t";
-			echo "<div id='frameContainer.p".$frameContainerIx."_".$key_real."'></div>\n\n\t\t\t\t";
+			echo "<div id='frameContainer.p_".$key_real."'></div>\n\n\t\t\t\t";
 		} else {
 			echo "<br>";
 		}
