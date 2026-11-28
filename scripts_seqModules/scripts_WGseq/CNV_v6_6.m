@@ -1093,9 +1093,9 @@ if (Make_figure_bias_GC)
 		% Save figure.
 		set(bias_GC_fig,'PaperPosition',[0 0 6 3]*2);
 
-		eps_file = [projectDir 'fig.bias_GC_content-map.'         figVer 'eps'];
-		png_file = [projectDir 'fig.bias_GC_content-map.'         figVer 'png'];
-		tif_file = [projectDir 'fig.bias_GC_content-map.highres.' figVer 'tif'];
+		eps_file = [projectDir 'fig.bias_GC_content.'         figVer 'eps'];
+		png_file = [projectDir 'fig.bias_GC_content.'         figVer 'png'];
+		tif_file = [projectDir 'fig.bias_GC_content.highres.' figVer 'tif'];
 
 		print(bias_GC_fig, eps_file, '-depsc');
 		print(bias_GC_fig, png_file, '-dpng',   '-r150', '-GraphicsAlphaBits=4', '-tight');
