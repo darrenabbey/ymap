@@ -34,6 +34,15 @@ if (!is_dir($groupDir)) {
         exit;
 }
 
+// Acquire non-blocking exclusive lock to prevent concurrent double-submissions on the same group
+$lockFile   = "{$groupDir}/.admin_update.lock";
+$lockHandle = @fopen($lockFile, 'c');
+if (!$lockHandle || !flock($lockHandle, LOCK_EX | LOCK_NB)) {
+	http_response_code(409);
+	echo json_encode(['ok' => false, 'error' => 'A group update for this folder is already in progress.']);
+	exit;
+}
+
 $queued = [];
 foreach (scandir($groupDir) as $entry) {
         if ($entry === '.' || $entry === '..') continue;
@@ -44,6 +53,9 @@ foreach (scandir($groupDir) as $entry) {
         if (file_exists("{$project_dir}/locked.txt")) continue;
         if (!file_exists("{$project_dir}/complete.txt")) continue;
         if (!file_exists("{$project_dir}/putative_SNPs_v4.zip") || !file_exists("{$project_dir}/SNP_CNV_v1.zip")) continue;
+
+	// Check to see if already queued before queuing $project:
+	if (file_exists("{$project_dir}/bulk.txt") || file_exists("{$project_dir}/working.txt")) { continue; }
 
         $project = "{$groupName}/{$entry}";
 
@@ -93,6 +105,11 @@ foreach (scandir($groupDir) as $entry) {
 
         $queued[] = $project;
 }
+
+// Release group lock
+flock($lockHandle, LOCK_UN);
+fclose($lockHandle);
+@unlink($lockFile);
 
 echo json_encode([
         'ok'     => true,

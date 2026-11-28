@@ -35,18 +35,43 @@
 		<li><?php
 			// Show queue status.
 			require 'queue_status.php';
-			$queue_count = (int)$queue_status_init + (int)$queue_status_start;
+			require_once 'estimate_queue_time.php';
+			$estimates     = getDynamicQueueTimeEstimates($base_dir, $QUEUE_TIME_ESTIMATE);
+			$estInstallMin = $estimates['install_min'];
+			$estUpdateMin  = $estimates['update_min'];
+
+			$queue_count    = (int)$queue_status_init + (int)$queue_status_start;
+			$queuedNew      = (int)$queue_status_new;
+			$queuedUpdates  = (int)$queue_status_update;
+			$totalQueueMins = ($queuedUpdates * $estUpdateMin) + ($queuedNew * $estInstallMin);
+			$parallel       = max(1, (int)$MAX_QUEUE_PARALLEL);
+			$waitHours      = $totalQueueMins / 60.0 / $parallel;
+
 			if ($queue_count > 0) {
-				if ($MAX_QUEUE_PARALLEL > 1) {
-					echo "<b>There are currently ".$queue_count." datasets in the queue, which is running up to ".$MAX_QUEUE_PARALLEL." datasets at a time.</b> Each takes ~".$QUEUE_TIME_ESTIMATE." minutes to complete. Data uploaded now will start processing in ~".number_format(($queue_count*$QUEUE_TIME_ESTIMATE/60/$MAX_QUEUE_PARALLEL),1)." hours.";
+				$breakdown = [];
+				if ($queuedNew > 0)     $breakdown[] = $queuedNew." new";
+				if ($queuedUpdates > 0) $breakdown[] = $queuedUpdates." update".($queuedUpdates > 1 ? "s" : "");
+				$breakdownStr = !empty($breakdown) ? " (".implode(", ", $breakdown).")" : "";
+
+				$waitHours = $totalQueueMins / 60 / $parallel;
+				$waitStr   = ($waitHours < 1.0)
+					? max(1, (int)round($totalQueueMins / $parallel))." minutes"
+					: number_format($waitHours, 1)." hours";
+
+				if ($parallel > 1) {
+					echo "<b>There are currently ".$queue_count." datasets".$breakdownStr." in the queue, which is running up to ".$MAX_QUEUE_PARALLEL." datasets"
+						." at a time.</b><br>Based on recent runs, new datasets take ~".$estInstallMin." minutes and updates take ~".$estUpdateMin." minutes to complete."
+						." Data uploaded now will start processing in ~".$waitStr.".<br><br>";
 				} else {
-					echo "<b>There are currently ".$queue_count." datasets in the queue, which is running 1 dataset at a time.</b> Each takes ~".$QUEUE_TIME_ESTIMATE." minutes to complete. Data uploaded now will start processing in ~".number_format(($queue_count*$QUEUE_TIME_ESTIMATE/60),1)." hours.";
+					echo "<b>There are currently ".$queue_count." datasets".$breakdownStr." in the queue, which is running 1 dataset at a time.</b><br>"
+						."Based on recent runs, new datasets take ~".$estInstallMin." minutes and updates take ~".$estUpdateMin." minutes to complete."
+						." Data uploaded now will start processing in ~".$waitStr.".<br><br>";
 				}
 			} else {
-				echo "<b>There are currently no datasets in the queue.</b> Each takes ~".$QUEUE_TIME_ESTIMATE." minutes to complete.";
+				echo "<b>There are currently no datasets in the queue.</b><br>Based on recent runs, new datasets take ~".$estInstallMin." minutes"
+					." and updates take ~".$estUpdateMin." minutes to complete.<br><br>";
 			}
 		?></li>
-		<li>Queue capacity and completion time predictions may be adjusted as admin learns the capacity of this server.</li>
 		<li>Filenames should only have alphanumeric characters (letters, numbers, underscores and dashes) in their names (no spaces or other special characters!).</li>
                 <li>Is your upload stuck? To resume it: Wait until all other uploads are done, refresh the page, and re-add the files for upload.</li>
 <?php
