@@ -236,7 +236,7 @@ function log_stuff($user,$project,$hapmap,$genome,$filename,$message) {
 	if (!is_dir($logDir)) {
 		@mkdir($logDir, 0775, true);
 	}
-	$log_file = $filePath."/logs/".date('Y-m-d')."_activity.log";
+	$log_file = $logDir."/".date('Y-m-d')."_activity.log";
 
 	// 2. Atomically create the file ONLY if it does not exist ('x' mode).
 	$fp = @fopen($log_file, 'x');
@@ -281,15 +281,7 @@ function log_stuff($user,$project,$hapmap,$genome,$filename,$message) {
 // YMAP Queue functions.
 //----------------------------------------------------------------------------------------
 function make_salt($user,$project,$genome,$hapmap) {
-	// Clean up path to find install directory.
-	$filePath = getcwd();
-	$filePath = str_replace("/scripts_genomes_enhanced_annotations","",$filePath);
-	$filePath = str_replace("/scripts_genomes","",$filePath);
-	$filePath = str_replace("/scripts_seqModules","",$filePath);
-	$filePath = str_replace("/scripts_SnpCghArray","",$filePath);
-	$filePath = str_replace("/scripts_WGseq","",$filePath);
-	$filePath = str_replace("/scripts_hapmaps","",$filePath);
-	$filePath = str_replace("/scripts_ddRADseq","",$filePath);
+	$filePath = __DIR__;
 
 	// Figure out which path it is we're working with.
 	if (!empty($project)) {
@@ -307,15 +299,7 @@ function make_salt($user,$project,$genome,$hapmap) {
 	return $salt_string;
 }
 function get_salt($user,$project,$genome,$hapmap) {
-	// Clean up path to find install directory.
-	$filePath = getcwd();
-	$filePath = str_replace("/scripts_genomes_enhanced_annotations","",$filePath);
-	$filePath = str_replace("/scripts_genomes","",$filePath);
-	$filePath = str_replace("/scripts_seqModules","",$filePath);
-	$filePath = str_replace("/scripts_SnpCghArray","",$filePath);
-	$filePath = str_replace("/scripts_WGseq","",$filePath);
-	$filePath = str_replace("/scripts_hapmaps","",$filePath);
-	$filePath = str_replace("/scripts_ddRADseq","",$filePath);
+	$filePath = __DIR__;
 
 	// Figure out which path it is we're working with.
 	if (!empty($project)) {
@@ -336,15 +320,7 @@ function get_salt($user,$project,$genome,$hapmap) {
 	return $salt_string;
 }
 function queue_init($user,$project,$genome,$hapmap,$message) {
-	// find main Ymap directory, by removing possible ymap subdirectories from path of calling script.
-	$filePath = getcwd();
-	$filePath = str_replace("/scripts_genomes_enhanced_annotations","",$filePath);
-	$filePath = str_replace("/scripts_genomes","",$filePath);
-	$filePath = str_replace("/scripts_seqModules","",$filePath);
-	$filePath = str_replace("/scripts_SnpCghArray","",$filePath);
-	$filePath = str_replace("/scripts_WGseq","",$filePath);
-	$filePath = str_replace("/scripts_hapmaps","",$filePath);
-	$filePath = str_replace("/scripts_ddRADseq","",$filePath);
+	$filePath = __DIR__;
 
 	// define log file.
 	$queueDir = $filePath."/queue";
@@ -422,15 +398,7 @@ function queue_init($user,$project,$genome,$hapmap,$message) {
 	}
 }
 function queue_reinit($user,$project,$genome,$hapmap,$message) {
-	// find main Ymap directory, by removing possible ymap subdirectories from path of calling script.
-	$filePath = getcwd();
-	$filePath = str_replace("/scripts_genomes_enhanced_annotations","",$filePath);
-	$filePath = str_replace("/scripts_genomes","",$filePath);
-	$filePath = str_replace("/scripts_seqModules","",$filePath);
-	$filePath = str_replace("/scripts_SnpCghArray","",$filePath);
-	$filePath = str_replace("/scripts_WGseq","",$filePath);
-	$filePath = str_replace("/scripts_hapmaps","",$filePath);
-	$filePath = str_replace("/scripts_ddRADseq","",$filePath);
+	$filePath = __DIR__;
 
 	if (!empty($project)) {
 		$projDir = $filePath."/users/".$user."/projects/".$project;
@@ -523,15 +491,7 @@ function queue_reinit($user,$project,$genome,$hapmap,$message) {
 	}
 }
 function queue_start($user,$project,$genome,$hapmap,$message) {
-	// find main Ymap directory, by removing possible ymap subdirectories from path of calling script.
-	$filePath = getcwd();
-	$filePath = str_replace("/scripts_genomes_enhanced_annotations","",$filePath);
-	$filePath = str_replace("/scripts_genomes","",$filePath);
-	$filePath = str_replace("/scripts_seqModules","",$filePath);
-	$filePath = str_replace("/scripts_SnpCghArray","",$filePath);
-	$filePath = str_replace("/scripts_WGseq","",$filePath);
-	$filePath = str_replace("/scripts_hapmaps","",$filePath);
-	$filePath = str_replace("/scripts_ddRADseq","",$filePath);
+	$filePath = __DIR__;
 
 	// define log file.
 	$log_file = $filePath."/queue/".date('Y-m-d')."_queue.log";
@@ -562,15 +522,7 @@ function queue_start($user,$project,$genome,$hapmap,$message) {
 	file_put_contents($log_file, $line.PHP_EOL, FILE_APPEND);
 }
 function queue_end($user,$project,$genome,$hapmap,$message) {
-	// find main Ymap directory, by removing possible ymap subdirectories from path of calling script.
-	$filePath = getcwd();
-	$filePath = str_replace("/scripts_genomes_enhanced_annotations","",$filePath);
-	$filePath = str_replace("/scripts_genomes","",$filePath);
-	$filePath = str_replace("/scripts_seqModules","",$filePath);
-	$filePath = str_replace("/scripts_SnpCghArray","",$filePath);
-	$filePath = str_replace("/scripts_WGseq","",$filePath);
-	$filePath = str_replace("/scripts_hapmaps","",$filePath);
-	$filePath = str_replace("/scripts_ddRADseq","",$filePath);
+	$filePath = __DIR__;
 
 	// define log file.
 	$log_file = $filePath."/queue/".date('Y-m-d')."_queue.log";
