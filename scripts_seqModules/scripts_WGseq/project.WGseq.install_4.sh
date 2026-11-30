@@ -10,8 +10,6 @@ umask 007;
 user=$1;
 project=$2;
 main_dir=$3;
-projectDirectory="$main_dir/users/$user/projects/$project";
-logName="$projectDirectory/process_log.txt";
 
 
 ## Error handling in case something crashes.
@@ -39,6 +37,8 @@ handle_error() {
 trap 'handle_error "$LINENO" "${BASH_SOURCE[0]}"' ERR
 
 
+projectDirectory="$main_dir/users/$user/projects/$project";
+logName="$projectDirectory/process_log.txt";
 . $main_dir/local_installed_programs.sh;
 
 echo -e "" >> $logName;
@@ -182,7 +182,7 @@ if [[ -e "$projectDirectory/preprocessed_CNVs.txt" ]]
 then
 	echo -e "\tCNV data already preprocessed with python script : 'scripts_seqModules/scripts_WGseq/dataset_process_for_CNV_analysis.WGseq.py'" >> $logName;
 else
-	install /dev/null "$projectDirectory/preprocessed_CNVs.txt";
+	: > "$projectDirectory/preprocessed_CNVs.txt";
 	echo -e "\tPreprocessing CNV data with python script : 'scripts_seqModules/scripts_WGseq/dataset_process_for_CNV_analysis.WGseq.py'" >> $logName;
 	$python_exec "$main_dir/scripts_seqModules/scripts_WGseq/dataset_process_for_CNV_analysis.WGseq.py" "$user" "$project" "$genome" "$genomeUser" "$main_dir" "$logName" > "$projectDirectory/preprocessed_CNVs.txt" 2>> $logName;
 	echo -e "\tpre-processing complete." >> $logName;
@@ -192,8 +192,8 @@ echo -e "Analyzing and mapping CNVs." >> $condensedLog;
 
 echo -e "\tGenerating OCTAVE script to perform CNV analysis of dataset, with GC-correction." >> $logName;
 outputName="$projectDirectory/processing1.m";
-install /dev/null "$outputName";
-install /dev/null "$projectDirectory/octave.CNV_and_GCbias.log";
+: > "$outputName";
+: > "$projectDirectory/octave.CNV_and_GCbias.log";
 echo -e "\toutputName = $outputName" >> $logName;
 
 cat << EOF > "$outputName"
@@ -223,9 +223,12 @@ function [] = processing1()
 		if fileID ~= -1
 			fprintf(fileID, 'Something went wrong. %s.m:%d|%s\\n', err.stack(1).name, err.stack(1).line, err.message);
 			fclose(fileID);
-		end;
-	end;
-end
+                end;
+                diary off;
+                exit(1);
+        end;
+        diary off;
+endfunction
 EOF
 log_compiled_script "$outputName" "$logName";
 
@@ -234,11 +237,11 @@ octave_exit_code=0
 (
 	cd "$projectDirectory";
 	if command -v xvfb-run >/dev/null 2>&1; then
-		xvfb-run -a $octave_exec --no-gui "$outputName" 2>> $logName;
+		xvfb-run -a $octave_exec "$outputName" 2>> $logName;
 	else
-		$octave_exec --no-gui "$outputName" 2>> $logName;
+		$octave_exec "$outputName" 2>> $logName;
 	fi
-} || octave_exit_code=$?
+) || octave_exit_code=$?
 check_octave_crash "$octave_exit_code"
 
 
@@ -252,8 +255,8 @@ echo -e "Analyzing CNV edges." >> $condensedLog;
 
 echo -e "\tGenerating OCTAVE script to perform ChARM analysis of dataset." >> $logName;
 outputName="$projectDirectory/processing2.m";
-install /dev/null "$outputName";
-install /dev/null "$projectDirectory/octave.ChARM.log";
+: > "$outputName";
+: > "$projectDirectory/octave.ChARM.log";
 echo -e "\toutputName = $outputName" >> $logName;
 
 cat << EOF > "$outputName"
@@ -281,9 +284,12 @@ function [] = processing2()
 		if fileID ~= -1
 			fprintf(fileID, 'Something went wrong. %s.m:%d|%s\\n', err.stack(1).name, err.stack(1).line, err.message);
 			fclose(fileID);
-		end;
-	end;
-end
+                end;
+                diary off;
+                exit(1);
+        end;
+        diary off;
+endfunction
 EOF
 log_compiled_script "$outputName" "$logName";
 
@@ -292,11 +298,11 @@ octave_exit_code=0
 (
 	cd "$projectDirectory";
 	if command -v xvfb-run >/dev/null 2>&1; then
-		xvfb-run -a $octave_exec --no-gui "$outputName" 2>> $logName;
+		xvfb-run -a $octave_exec "$outputName" 2>> $logName;
 	else
-		$octave_exec --no-gui "$outputName" 2>> $logName;
+		$octave_exec "$outputName" 2>> $logName;
 	fi
-} || octave_exit_code=$?
+) || octave_exit_code=$?
 check_octave_crash "$octave_exit_code"
 
 
@@ -320,7 +326,7 @@ then
 	echo -e "\tSNP data already preprocessed with python script : 'scripts_seqModules/scripts_WGseq/dataset_process_for_SNP_analysis.WGseq.py'" >> $logName;
 else
 
-	install /dev/null "$projectDirectory/preprocessed_SNPs.txt";
+	: > "$projectDirectory/preprocessed_SNPs.txt";
 	echo -e "\tPreprocessing SNP data with python script : 'scripts_seqModules/scripts_WGseq/dataset_process_for_SNP_analysis.WGseq.py'" >> $logName;
 	if [[ -e "$projectParentDirectory/putative_SNPs_v4.txt" ]]; then
 		echo -e "\tParent SNP data already decompressed." >> $logName;
@@ -331,7 +337,7 @@ else
 	fi
 
 	# preprocess parent (or self if no parent) for comparison.
-	install /dev/null "$projectDirectory/SNPdata_parent.temp.txt";
+	: > "$projectDirectory/SNPdata_parent.temp.txt";
 	$python_exec "$main_dir/scripts_seqModules/scripts_hapmaps/hapmap.preprocess_parent.py" "$genome" "$genomeUser" "$project" "$user" "$projectParent" "$projectParentUser" "$main_dir" LOH > "$projectDirectory/SNPdata_parent.temp.txt" 2>> $logName;
 	mv "$projectDirectory/SNPdata_parent.temp.txt" "$projectDirectory/SNPdata_parent.txt";
 
@@ -349,8 +355,8 @@ fi
 echo -e "Mapping SNPs." >> $condensedLog;
 echo -e "\tGenerating OCTAVE script to perform SNP analysis of dataset." >> $logName;
 outputName="$projectDirectory/processing3.m";
-install /dev/null "$outputName";
-install /dev/null "$projectDirectory/octave.SNP_analysis.log";
+: > "$outputName";
+: > "$projectDirectory/octave.SNP_analysis.log";
 echo -e "\toutputName = $outputName" >> $logName;
 
 cat << EOF > "$outputName"
@@ -378,9 +384,12 @@ function [] = processing3()
 		if fileID ~= -1
 			fprintf(fileID, 'Something went wrong. %s.m:%d|%s\\n', err.stack(1).name, err.stack(1).line, err.message);
 			fclose(fileID);
-		end;
-	end;
-end
+                end;
+                diary off;
+                exit(1);
+        end;
+        diary off;
+endfunction
 EOF
 log_compiled_script "$outputName" "$logName";
 
@@ -393,11 +402,11 @@ octave_exit_code=0
 (
 	cd "$projectDirectory";
 	if command -v xvfb-run >/dev/null 2>&1; then
-		xvfb-run -a $octave_exec --no-gui "$outputName" 2>> $logName;
+		xvfb-run -a $octave_exec "$outputName" 2>> $logName;
 	else
-		$octave_exec --no-gui "$outputName" 2>> $logName;
+		$octave_exec "$outputName" 2>> $logName;
 	fi
-} || octave_exit_code=$?
+) || octave_exit_code=$?
 check_octave_crash "$octave_exit_code"
 
 
@@ -411,8 +420,8 @@ echo -e "Generating final figures." >> $condensedLog;
 
 echo -e "\tGenerating OCTAVE script to generate combined CNV and SNP analysis figures from previous calculations." >> $logName;
 outputName="$projectDirectory/processing4.m";
-install /dev/null "$outputName";
-install /dev/null "$projectDirectory/octave.final_figs.log";
+: > "$outputName";
+: > "$projectDirectory/octave.final_figs.log";
 echo -e "\toutputName = $outputName" >> $logName;
 
 cat << EOF > "$outputName"
@@ -440,9 +449,12 @@ function [] = processing4()
 		if fileID ~= -1
 			fprintf(fileID, 'Something went wrong. %s.m:%d|%s\\n', err.stack(1).name, err.stack(1).line, err.message);
 			fclose(fileID);
-		end;
-	end;
-end
+                end;
+                diary off;
+                exit(1);
+        end;
+        diary off;
+endfunction
 EOF
 log_compiled_script "$outputName" "$logName";
 
@@ -455,11 +467,11 @@ octave_exit_code=0
 (
 	cd "$projectDirectory";
 	if command -v xvfb-run >/dev/null 2>&1; then
-		xvfb-run -a $octave_exec --no-gui "$outputName" 2>> $logName;
+		xvfb-run -a $octave_exec "$outputName" 2>> $logName;
 	else
-		$octave_exec --no-gui "$outputName" 2>> $logName;
+		$octave_exec "$outputName" 2>> $logName;
 	fi
-} || octave_exit_code=$?
+) || octave_exit_code=$?
 check_octave_crash "$octave_exit_code"
 
 

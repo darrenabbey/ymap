@@ -13,6 +13,32 @@ user=$1;
 hapmap=$2;
 main_dir=$(pwd)"/../..";
 
+
+## Error handling in case something crashes.
+handle_error() {
+	local err_line="$1"
+	local err_source="${2:-${BASH_SOURCE[1]:-unknown}}"
+	# Disable further ERR traps inside the handler to prevent recursive loops
+	trap - ERR
+	set +e
+
+	local err_msg="Something went wrong. ${err_source##*/}:${err_line}"
+
+	# Write error.txt safely inside the isolated project directory
+	printf '%s\n' "$err_msg" >> "${projectDirectory}/error.txt"
+
+	# Run queue_end.sh inside a subshell so directory changes don't affect the main shell
+	(
+		cd "${main_dir}/scripts_seqModules/scripts_WGseq/" || exit 1
+		bash queue_end.sh "$user" "$project" "$main_dir" "$logName" "$err_msg"
+	)
+
+	cd "$main_dir" || true
+	exit 1
+}
+trap 'handle_error "$LINENO" "${BASH_SOURCE[0]}"' ERR
+
+
 # import locations of auxillary software for pipeline analysis.
 . $main_dir"/local_installed_programs.sh";
 
