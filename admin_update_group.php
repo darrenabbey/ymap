@@ -55,7 +55,7 @@ foreach (scandir($groupDir) as $entry) {
         if (!file_exists("{$project_dir}/putative_SNPs_v4.zip") || !file_exists("{$project_dir}/SNP_CNV_v1.zip")) continue;
 
 	// Check to see if already queued before queuing $project:
-	if (file_exists("{$project_dir}/bulk.txt") || file_exists("{$project_dir}/working.txt")) { continue; }
+	//if (file_exists("{$project_dir}/bulk.txt") || file_exists("{$project_dir}/working.txt")) { continue; }
 
         $project = "{$groupName}/{$entry}";
 
