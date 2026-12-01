@@ -49,6 +49,62 @@ echo -e "\tmain_dir   = $main_dir" >> $logName;
 echo -e "" >> $logName;
 
 
+generate_octave_script() {
+	local func_name="$1"       # e.g., "processing1"
+	local diary_filename="$2"  # e.g., "octave.CNV_and_GCbias.log"
+	local octave_call="$3"     # e.g., "analyze_CNVs_1('$main_dir','$user',...);"
+	local packages="${4:-matgeom}" # Space-separated packages (defaults to "matgeom")
+
+	outputName="$projectDirectory/${func_name}.m"
+	local diary_path="$projectDirectory/$diary_filename"
+	local safe_project_dir="${projectDirectory//\'/\'\'}"
+	local safe_diary_path="${diary_path//\'/\'\'}"
+	local safe_script_dir="${main_dir//\'/\'\'}/scripts_seqModules/scripts_WGseq"
+
+	: > "$outputName"
+	: > "$diary_path"
+	echo -e "\toutputName = $outputName" >> "$logName"
+
+	# Build package loading lines dynamically
+	local pkg_lines=""
+	for pkg_name in $packages; do
+		pkg_lines+="        w_state = warning('off', 'all'); pkg load ${pkg_name}; warning(w_state);"$'\n'
+	done
+
+	cat << EOF > "$outputName"
+function [] = ${func_name}()
+${pkg_lines}
+	w_state = warning('off', 'all');
+	graphics_toolkit('gnuplot');
+	warning(w_state);
+	warning('off', 'Octave:latex-markup-not-supported');
+	warning('off', 'Octave:gnuplot-latex-markup');
+
+	diary('${safe_diary_path}');
+	cd '${safe_script_dir}';
+	try
+		${octave_call}
+	catch err
+		fileID = fopen('${safe_project_dir}/error.txt', 'a');
+		if fileID ~= -1
+			if ~isempty(err.stack)
+				fprintf(fileID, 'Something went wrong. %s.m:%d|%s\\n', err.stack(1).name, err.stack(1).line, err.message);
+			else
+				fprintf(fileID, 'Something went wrong. %s\\n', err.message);
+			end;
+			fclose(fileID);
+		end;
+		diary off;
+		rethrow(err);
+	end;
+	diary off;
+endfunction
+EOF
+
+	log_compiled_script "$outputName" "$logName"
+}
+
+
 run_octave_script() {
 	local script_path="$1"
 	local octave_exit_code=0
@@ -57,19 +113,8 @@ run_octave_script() {
 		cd "$projectDirectory" || exit 1
 		rm -f "error.txt"
 
-		# Give each Octave job an isolated Qt runtime dir to prevent concurrent collisions.
-		local job_runtime_dir
-		job_runtime_dir=$(mktemp -d /tmp/octave-qt-XXXXXX)
-		trap 'rm -rf "$job_runtime_dir"' EXIT
-		export XDG_RUNTIME_DIR="$job_runtime_dir"
-		export LIBGL_ALWAYS_SOFTWARE=1
-
-		if [[ "$octave_exec" != *"octave-cli"* ]] && command -v xvfb-run >/dev/null 2>&1; then
-			xvfb-run -a $octave_exec "$script_path" 2>> "$logName"
-		else
-			unset DISPLAY
-			$octave_exec "$script_path" 2>> "$logName"
-		fi
+		unset DISPLAY
+		$octave_exec "$script_path" 2>> "$logName"
 	) || octave_exit_code=$?
 
 	return "$octave_exit_code"
@@ -208,7 +253,6 @@ echo -e "#==========================#" >> $logName;
 echo -e "# CNV analysis of dataset. #" >> $logName;
 echo -e "#==========================#" >> $logName;
 echo -e "Preprocessing CNV data." >> $condensedLog;
-
 if [[ -e "$projectDirectory/preprocessed_CNVs.txt" ]]
 then
 	echo -e "\tCNV data already preprocessed with python script : 'scripts_seqModules/scripts_WGseq/dataset_process_for_CNV_analysis.WGseq.py'" >> $logName;
@@ -218,51 +262,13 @@ else
 	$python_exec "$main_dir/scripts_seqModules/scripts_WGseq/dataset_process_for_CNV_analysis.WGseq.py" "$user" "$project" "$genome" "$genomeUser" "$main_dir" "$logName" > "$projectDirectory/preprocessed_CNVs.txt" 2>> $logName;
 	echo -e "\tpre-processing complete." >> $logName;
 fi
-
 echo -e "Analyzing and mapping CNVs." >> $condensedLog;
-
 echo -e "\tGenerating OCTAVE script to perform CNV analysis of dataset, with GC-correction." >> $logName;
-outputName="$projectDirectory/processing1.m";
-: > "$outputName";
-: > "$projectDirectory/octave.CNV_and_GCbias.log";
-echo -e "\toutputName = $outputName" >> $logName;
-
-cat << EOF > "$outputName"
-function [] = processing1()
-	pkg load io;
-	pkg load statistics;
-	warning('off', 'Octave:addpath-pkg');
-	pkg load matgeom;
-	warning('on', 'Octave:addpath-pkg');
-
-	% Use qt if a display (real or xvfb) is active; otherwise fall back to gnuplot.
-	if (!isempty(getenv('DISPLAY')) && any(strcmp(available_graphics_toolkits(), 'qt')))
-		graphics_toolkit('qt');
-		set(0, 'defaultfigurevisible', 'off');
-	else
-		graphics_toolkit('gnuplot');
-		warning('off', 'Octave:gnuplot-graphics-toolkit');
-		warning('off', 'Octave:latex-markup-not-supported');
-	end;
-
-	diary('$projectDirectory/octave.CNV_and_GCbias.log');
-	cd "$main_dir/scripts_seqModules/scripts_WGseq";
-	try
-		analyze_CNVs_1('$main_dir','$user','$genomeUser','$project','$genome','$ploidyEstimate','$ploidyBase');
-	catch err
-		fileID = fopen('$projectDirectory/error.txt', 'a');
-		if fileID ~= -1
-			fprintf(fileID, 'Something went wrong. %s.m:%d|%s\\n', err.stack(1).name, err.stack(1).line, err.message);
-			fclose(fileID);
-                end;
-                diary off;
-                exit(1);
-        end;
-        diary off;
-endfunction
-EOF
-log_compiled_script "$outputName" "$logName";
-
+generate_octave_script \
+	"processing1" \
+	"octave.CNV_and_GCbias.log" \
+	"analyze_CNVs_1('$main_dir','$user','$genomeUser','$project','$genome','$ploidyEstimate','$ploidyBase');" \
+	"io statistics matgeom"
 echo -e "\tCalling OCTAVE for CNV analysis." >> $logName;
 octave_exit_code=0
 run_octave_script "$outputName" || octave_exit_code=$?
@@ -276,47 +282,12 @@ echo -e "#============================#" >> $logName;
 echo -e "# ChARM analysis of dataset. #" >> $logName;
 echo -e "#============================#" >> $logName;
 echo -e "Analyzing CNV edges." >> $condensedLog;
-
 echo -e "\tGenerating OCTAVE script to perform ChARM analysis of dataset." >> $logName;
-outputName="$projectDirectory/processing2.m";
-: > "$outputName";
-: > "$projectDirectory/octave.ChARM.log";
-echo -e "\toutputName = $outputName" >> $logName;
-
-cat << EOF > "$outputName"
-function [] = processing2()
-	warning('off', 'Octave:addpath-pkg');
-	pkg load matgeom;
-	warning('on', 'Octave:addpath-pkg');
-
-	% Use qt if a display (real or xvfb) is active; otherwise fall back to gnuplot.
-	if (!isempty(getenv('DISPLAY')) && any(strcmp(available_graphics_toolkits(), 'qt')))
-		graphics_toolkit('qt');
-		set(0, 'defaultfigurevisible', 'off');
-	else
-		graphics_toolkit('gnuplot');
-		warning('off', 'Octave:gnuplot-graphics-toolkit');
-		warning('off', 'Octave:latex-markup-not-supported');
-	end;
-
-	diary('$projectDirectory/octave.ChARM.log');
-	cd "$main_dir/scripts_seqModules/scripts_WGseq";
-	try
-		ChARM_v4('$project','$user','$genome','$genomeUser','$main_dir');
-	catch err
-		fileID = fopen('$projectDirectory/error.txt', 'a');
-		if fileID ~= -1
-			fprintf(fileID, 'Something went wrong. %s.m:%d|%s\\n', err.stack(1).name, err.stack(1).line, err.message);
-			fclose(fileID);
-                end;
-                diary off;
-                exit(1);
-        end;
-        diary off;
-endfunction
-EOF
-log_compiled_script "$outputName" "$logName";
-
+generate_octave_script \
+	"processing2" \
+	"octave.ChARM.log" \
+	"ChARM_v4('$project','$user','$genome','$genomeUser','$main_dir');" \
+	"matgeom"
 echo -e "\tCalling OCTAVE for ChARM analysis." >> $logName;
 octave_exit_code=0
 run_octave_script "$outputName" || octave_exit_code=$?
@@ -337,7 +308,6 @@ else
 	echo -e "#==========================#" >> $logName;
 	echo -e "Preprocessing SNP data, with reference." >> $condensedLog;
 fi
-
 if [[ -e "$projectDirectory/preprocessed_SNPs.txt" ]]
 then
 	echo -e "\tSNP data already preprocessed with python script : 'scripts_seqModules/scripts_WGseq/dataset_process_for_SNP_analysis.WGseq.py'" >> $logName;
@@ -352,7 +322,6 @@ else
 		echo -e "\tDecompressing parent SNP data." >> $logName;
 		pigz -dc "$projectParentDirectory/putative_SNPs_v4.zip" > "$projectDirectory/SNPdata_parent.txt";
 	fi
-
 	# preprocess parent (or self if no parent) for comparison.
 	: > "$projectDirectory/SNPdata_parent.temp.txt";
 	$python_exec "$main_dir/scripts_seqModules/scripts_hapmaps/hapmap.preprocess_parent.py" "$genome" "$genomeUser" "$project" "$user" "$projectParent" "$projectParentUser" "$main_dir" LOH > "$projectDirectory/SNPdata_parent.temp.txt" 2>> $logName;
@@ -368,48 +337,13 @@ else
 	$python_exec "$main_dir/scripts_seqModules/scripts_WGseq/dataset_process_for_SNP_analysis.WGseq.py" "$genome" "$genomeUser" "$projectParent" "$projectParentUser" "$project" "$user" "$main_dir" "$logName" LOH > "$projectDirectory/preprocessed_SNPs.txt" 2>> $logName;
 	echo -e "\tpre-processing complete." >> $logName;
 fi
-
 echo -e "Mapping SNPs." >> $condensedLog;
 echo -e "\tGenerating OCTAVE script to perform SNP analysis of dataset." >> $logName;
-outputName="$projectDirectory/processing3.m";
-: > "$outputName";
-: > "$projectDirectory/octave.SNP_analysis.log";
-echo -e "\toutputName = $outputName" >> $logName;
-
-cat << EOF > "$outputName"
-function [] = processing3()
-	warning('off', 'Octave:addpath-pkg');
-	pkg load matgeom;
-	warning('on', 'Octave:addpath-pkg');
-
-	% Use qt if a display (real or xvfb) is active; otherwise fall back to gnuplot.
-	if (!isempty(getenv('DISPLAY')) && any(strcmp(available_graphics_toolkits(), 'qt')))
-		graphics_toolkit('qt');
-		set(0, 'defaultfigurevisible', 'off');
-	else
-		graphics_toolkit('gnuplot');
-		warning('off', 'Octave:gnuplot-graphics-toolkit');
-		warning('off', 'Octave:latex-markup-not-supported');
-	end;
-
-	diary('$projectDirectory/octave.SNP_analysis.log');
-	cd "$main_dir/scripts_seqModules/scripts_WGseq";
-	try
-		analyze_SNPs_hapmap('$main_dir','$user','$genomeUser','$project','$projectParent','$genome','$ploidyEstimate','$ploidyBase');
-	catch err
-		fileID = fopen('$projectDirectory/error.txt', 'a');
-		if fileID ~= -1
-			fprintf(fileID, 'Something went wrong. %s.m:%d|%s\\n', err.stack(1).name, err.stack(1).line, err.message);
-			fclose(fileID);
-                end;
-                diary off;
-                exit(1);
-        end;
-        diary off;
-endfunction
-EOF
-log_compiled_script "$outputName" "$logName";
-
+generate_octave_script \
+	"processing3" \
+	"octave.SNP_analysis.log" \
+	"analyze_SNPs_hapmap('$main_dir','$user','$genomeUser','$project','$projectParent','$genome','$ploidyEstimate','$ploidyBase');" \
+	"matgeom"
 if [[ "$project" = "$projectParent" ]]; then
 	echo -e "\tCalling OCTAVE for SNP analysis." >> $logName;
 else
@@ -427,47 +361,12 @@ echo -e "#==================================#" >> $logName;
 echo -e "# Generate final combined figures. #" >> $logName;
 echo -e "#==================================#" >> $logName;
 echo -e "Generating final figures." >> $condensedLog;
-
 echo -e "\tGenerating OCTAVE script to generate combined CNV and SNP analysis figures from previous calculations." >> $logName;
-outputName="$projectDirectory/processing4.m";
-: > "$outputName";
-: > "$projectDirectory/octave.final_figs.log";
-echo -e "\toutputName = $outputName" >> $logName;
-
-cat << EOF > "$outputName"
-function [] = processing4()
-	warning('off', 'Octave:addpath-pkg');
-	pkg load matgeom;
-	warning('on', 'Octave:addpath-pkg');
-
-	% Use qt if a display (real or xvfb) is active; otherwise fall back to gnuplot.
-	if (!isempty(getenv('DISPLAY')) && any(strcmp(available_graphics_toolkits(), 'qt')))
-		graphics_toolkit('qt');
-		set(0, 'defaultfigurevisible', 'off');
-	else
-		graphics_toolkit('gnuplot');
-		warning('off', 'Octave:gnuplot-graphics-toolkit');
-		warning('off', 'Octave:latex-markup-not-supported');
-	end;
-
-	diary('$projectDirectory/octave.final_figs.log');
-	cd "$main_dir/scripts_seqModules/scripts_WGseq";
-	try
-		analyze_CNV_SNPs_hapmap('$main_dir','$user','$genomeUser','$project','$projectParent','$genome','$ploidyEstimate','$ploidyBase');
-	catch err
-		fileID = fopen('$projectDirectory/error.txt', 'a');
-		if fileID ~= -1
-			fprintf(fileID, 'Something went wrong. %s.m:%d|%s\\n', err.stack(1).name, err.stack(1).line, err.message);
-			fclose(fileID);
-                end;
-                diary off;
-                exit(1);
-        end;
-        diary off;
-endfunction
-EOF
-log_compiled_script "$outputName" "$logName";
-
+generate_octave_script \
+	"processing4" \
+	"octave.final_figs.log" \
+	"analyze_CNV_SNPs_hapmap('$main_dir','$user','$genomeUser','$project','$projectParent','$genome','$ploidyEstimate','$ploidyBase');" \
+	"matgeom"
 if [[ "$project" = "$projectParent" ]]; then
 	echo -e "\tCalling OCTAVE for CNV/SNP analysis." >> $logName;
 else
