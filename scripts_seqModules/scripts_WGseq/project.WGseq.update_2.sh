@@ -80,7 +80,7 @@ generate_octave_script() {
 function [] = ${func_name}()
 ${pkg_lines}
 	w_state = warning('off', 'all');
-	graphics_toolkit('gnuplot');
+	graphics_toolkit('gnuplot'); % Attempting to use 'qt' will result in crashes.
 	warning(w_state);
 	warning('off', 'Octave:latex-markup-not-supported');
 	warning('off', 'Octave:gnuplot-latex-markup');
