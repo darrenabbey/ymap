@@ -53,9 +53,38 @@ echo -e "\tmain_dir   = $main_dir" >> $logName;
 echo -e "" >> $logName;
 
 
+run_octave_script() {
+	local script_path="$1"
+	local octave_exit_code=0
+
+	(
+		cd "$projectDirectory" || exit 1
+		rm -f "error.txt"
+
+		# Give each Octave job an isolated Qt runtime dir to prevent concurrent collisions.
+		local job_runtime_dir
+		job_runtime_dir=$(mktemp -d /tmp/octave-qt-XXXXXX)
+		trap 'rm -rf "$job_runtime_dir"' EXIT
+		export XDG_RUNTIME_DIR="$job_runtime_dir"
+		export LIBGL_ALWAYS_SOFTWARE=1
+
+		if [[ "$octave_exec" != *"octave-cli"* ]] && command -v xvfb-run >/dev/null 2>&1; then
+			xvfb-run -a $octave_exec "$script_path" 2>> "$logName"
+		else
+			unset DISPLAY
+			$octave_exec "$script_path" 2>> "$logName"
+		fi
+	) || octave_exit_code=$?
+
+	return "$octave_exit_code"
+}
+
+
 check_octave_crash() {
 	local octave_exit_code="${1:-0}"
 	local error_file="$projectDirectory/error.txt"
+	local caller_script="${BASH_SOURCE[1]##*/}"
+	local caller_line="${BASH_LINENO[0]}"
 
 	if [ -f "$error_file" ] || [ "$octave_exit_code" -ne 0 ]; then
 		local error_info clean_info failed_message failed_script failed_line
@@ -82,21 +111,22 @@ check_octave_crash() {
 
 		{
 			echo -e "\n[ERROR] Pipeline halted! Octave crashed in script: $failed_script at line: $failed_line"
+			echo -e "[ERROR] Invoked from Bash script: $caller_script at line: $caller_line" 
 			echo -e "[ERROR] Reason: $failed_message"
 			echo -e "[ERROR] Terminating Bash script execution immediately.\n"
 		} >> "$logName"
 
-		(
-			cd "$main_dir/scripts_seqModules/scripts_WGseq/" || exit 1
-			bash cleaning_WGseq.sh "$user" "$project" "$main_dir" >> "$logName" 2>&1
-			bash queue_end.sh "$user" "$project" "$main_dir" "$logName" "project.WGseq.install_4.sh completed."
-		)
+		# Run cleanup safely without letting a non-critical cleanup warning mask the real error.
+                (
+                        cd "$main_dir/scripts_seqModules/scripts_WGseq/" || exit 1
+                        bash cleaning_WGseq.sh "$user" "$project" "$main_dir" >> "$logName" 2>&1 || true
+                )
 
-		# Note: Verify if working.txt should be touched or removed (rm -f) when a job aborts
-		touch "$projectDirectory/working.txt"
-		rm -f "$projectDirectory/complete.txt"
+                touch "$projectDirectory/working.txt";  # Prompts the user interface to check for error.txt file.
+                rm -f "$projectDirectory/complete.txt"
 
-		exit 1
+                # Return non-zero so the caller's ERR trap (handle_error) catches the exact line number.
+                return 1
 	fi
 }
 
@@ -381,14 +411,7 @@ log_compiled_script "$outputName" "$logName";
 
 echo -e "\tCalling OCTAVE for CNV analysis." >> $logName;
 octave_exit_code=0
-(
-	cd "$projectDirectory";
-	if command -v xvfb-run >/dev/null 2>&1; then
-		xvfb-run -a $octave_exec "$outputName" 2>> $logName;
-	else
-		$octave_exec "$outputName" 2>> $logName;
-	fi
-) || octave_exit_code=$?
+run_octave_script "$outputName" || octave_exit_code=$?
 check_octave_crash "$octave_exit_code"
 
 
@@ -442,14 +465,7 @@ log_compiled_script "$outputName" "$logName";
 
 echo -e "\tCalling OCTAVE for ChARM analysis." >> $logName;
 octave_exit_code=0
-(
-	cd "$projectDirectory";
-	if command -v xvfb-run >/dev/null 2>&1; then
-		xvfb-run -a $octave_exec "$outputName" 2>> $logName;
-	else
-		$octave_exec "$outputName" 2>> $logName;
-	fi
-) || octave_exit_code=$?
+run_octave_script "$outputName" || octave_exit_code=$?
 check_octave_crash "$octave_exit_code"
 
 
@@ -514,14 +530,7 @@ EOF
 		echo -e "\tCalling OCTAVE for LOH analysis." >> $logName;
 	fi
 	octave_exit_code=0
-	(
-		cd "$projectDirectory";
-		if command -v xvfb-run >/dev/null 2>&1; then
-			xvfb-run -a $octave_exec "$outputName" 2>> $logName;
-		else
-			$octave_exec "$outputName" 2>> $logName;
-		fi
-	) || octave_exit_code=$?
+	run_octave_script "$outputName" || octave_exit_code=$?
 	check_octave_crash "$octave_exit_code"
 
 
@@ -579,14 +588,7 @@ EOF
 		echo -e "\tCalling OCTAVE for CNV/LOH analysis." >> $logName;
 	fi
 	octave_exit_code=0
-	(
-		cd "$projectDirectory";
-		if command -v xvfb-run >/dev/null 2>&1; then
-			xvfb-run -a $octave_exec "$outputName" 2>> $logName;
-		else
-			$octave_exec "$outputName" 2>> $logName;
-		fi
-	) || octave_exit_code=$?
+	run_octave_script "$outputName" || octave_exit_code=$?
 	check_octave_crash "$octave_exit_code"
 else
 	##==============================================================================
@@ -639,14 +641,7 @@ EOF
 
 	echo -e "\t\tCalling OCTAVE for SNP/hapmap analysis." >> $logName;
 	octave_exit_code=0
-	(
-		cd "$projectDirectory";
-		if command -v xvfb-run >/dev/null 2>&1; then
-			xvfb-run -a $octave_exec "$outputName" 2>> $logName;
-		else
-			$octave_exec "$outputName" 2>> $logName;
-		fi
-	) || octave_exit_code=$?
+	run_octave_script "$outputName" || octave_exit_code=$?
 	check_octave_crash "$octave_exit_code"
 
 
@@ -700,14 +695,7 @@ EOF
 
 	echo -e "\t\tCalling OCTAVE for CNV/SNP/hapmap analysis." >> $logName;
 	octave_exit_code=0
-	(
-		cd "$projectDirectory";
-		if command -v xvfb-run >/dev/null 2>&1; then
-			xvfb-run -a $octave_exec "$outputName" 2>> $logName;
-		else
-			$octave_exec "$outputName" 2>> $logName;
-		fi
-	) || octave_exit_code=$?
+	run_octave_script "$outputName" || octave_exit_code=$?
 	check_octave_crash "$octave_exit_code"
 fi
 echo -e "Finished final figure processing." >> $condensedLog;
