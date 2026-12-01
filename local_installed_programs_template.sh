@@ -13,7 +13,7 @@ bowtie2Directory="";
 # System installed executables or name in PATH variable.
 #----------------------------------------------------------------------------
 wigToBigWig_exec="wigToBigWig";
-octave_exec="octave-cli -qf";
+octave_exec="octave -qf --no-gui";
 samtools_exec="samtools";
 
 # Can be used to run PyPy (or any other Python implementation) instead of
