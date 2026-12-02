@@ -95,10 +95,12 @@ if (isset($_SESSION['logged_on'])) {
 
 2026-12-02<ul>
 	<li>Added a "<b>Force Update</b>" option to the "Update" popup menu, allowing users to reprocess datasets after system upgrades without changing settings.</li>
-	<li>Added a "<b>Chromosome CNV &amp; Annotation Navigator</b>", activated by clicking on a displayed figure. The Navigator allows
-	you to zoom into YMAP plots to better identify genome CNV or LOH coordinates. If GFF annotations were installed with the reference genome,
-	the Navigator will also show you any annotations overlapping the CNV/LOH analysis bins. Pre-existing datasets will need to be reprocessed
-	before this feature is usable.</li>
+	<li>Added a "<b>Chromosome CNV &amp; Annotation Navigator</b>", activated by clicking on a displayed figure. The Navigator allows you to zoom into YMAP
+	plots to better visualize genome CNV or LOH coordinates stored in generated GFF file. If GFF annotations were installed with the reference genome, the
+	Navigator will also show you any annotations overlapping the CNV/LOH analysis bins. Pre-existing datasets will need to be reprocessed before this feature
+	is usable.</li>
+	<li>Improved processing speed of several YMAP steps.</li>
+	<li>Improved estimate of time to complete processing data.</i>
 </ul>
 
 2026-11-20<ul>
