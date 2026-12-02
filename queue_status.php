@@ -163,7 +163,7 @@
 	$queue_status_new    = 0;
 	$queue_status_update = 0;
 	foreach (array_merge($init_list, $start_list) as $entry) {
-		if (($entry ?? 'new') === 'update') {
+		if (($entry[6] ?? 'new') === 'update') {
 			$queue_status_update++;
 		} else {
 			$queue_status_new++;
