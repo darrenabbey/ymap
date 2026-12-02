@@ -72,7 +72,7 @@ function [p1_a, p1_b, p1_c, p2_a, p2_b, p2_c, p3_a, p3_b, p3_c, Rsquared] = fit_
 			plot(p2_fit,'-','color',[0 0.75 0.75],'lineWidth',2);
 			plot(p3_fit,'-','color',[0 0.75 0.75],'lineWidth',2);
 			plot(fitted,'-','color',[0 0.00 0.00],'lineWidth',2);
-			text(100,0.5,['R^2 = ', num2str(Rsquared)],"interpreter", "none");
+			text(100,0.5,['R² = ', num2str(Rsquared)],"interpreter", "none");
 		end;
 		hold off;
 

@@ -1,7 +1,7 @@
 function [Rsquared] = testPloidyEstimate_CNV(workingDir, CNVplot, chrom_breaks, ploidy, usedchrom, segment, copyNum, makeFitFigures)
 %%%================================================================================================
 %%%
-%%% Find R^2 value for CNV data gaussian fit to specific copy number.
+%%% Find R² value for CNV data gaussian fit to specific copy number.
 %%%
 %%%------------------------------------------------------------------------------------------------
 

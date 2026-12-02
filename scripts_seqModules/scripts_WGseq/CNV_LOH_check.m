@@ -392,7 +392,7 @@ CNVfit_Rsquared = chromCopyRsquared;
 fprintf('\n\n### Check for inconsistent CNV segment breakpoints using CNV and SNP-ratio data.\n');
 %% Keep iterating to look for bad segments until there have been no changes.
 chromCopyNum_changed = true;
-chromFitValues       = chromCopyNum; % use to hold best fit R^2 values for later processing.
+chromFitValues       = chromCopyNum; % use to hold best fit R² values for later processing.
 countIters         = 0;
 while (chromCopyNum_changed == true)
 	fprintf('======== Loop started ========\n');
@@ -641,9 +641,9 @@ fprintf('[CNV_LOH_check.m : DEBUG-2] ===========================================
 
 
 	%%========================================================================================
-	% Make figure of R^2 values for CNV vs SNP ratio fittings.
+	% Make figure of R² values for CNV vs SNP ratio fittings.
 	%-----------------------------------------------------------------------------------------
-	fprintf('### Draw initial R^2 comparison figure.\n');
+	fprintf('### Draw initial R² comparison figure.\n');
 
 	%%% Collapse Rsquared structures into vectors for logging output.
 	%%%	CNVfit_Rsquared
@@ -670,9 +670,9 @@ fprintf('[CNV_LOH_check.m : DEBUG-2] ===========================================
 	line([-1,1],[0,0], 'linestyle', '-', 'color', 'black');
 	xlim([-1.1,1.1]);
 	ylim([-1.1,1.1]);
-	title('R^2 values of CNV fits vs SNP fits.');
-	xlabel('CNV R^2 values.');
-	ylabel('SNP ratio R^2 values.');
+	title('R² values of CNV fits vs SNP fits.');
+	xlabel('CNV R² values.');
+	ylabel('SNP ratio R² values.');
 
 	%%% Save figure.
 	print(Rsquared_fig, [projectDir 'fig.Rsquared.' figVer num2str(countIters) '.png'], '-dpng', '-r150', '-GraphicsAlphaBits=4', '-tight');
@@ -913,7 +913,7 @@ fprintf('[CNV_LOH_check.m : DEBUG-2] ===========================================
 	end;
 	chromCopyNum = chromCopyNum_new2;
 	if (chromCopyNum_changed == true)
-		fprintf('\n-------- Loop reset in block 2: testing for poor R^2 values --------\n\n');
+		fprintf('\n-------- Loop reset in block 2: testing for poor R² values --------\n\n');
 	end;
 
 

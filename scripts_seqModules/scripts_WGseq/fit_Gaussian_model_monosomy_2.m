@@ -43,7 +43,7 @@ function [p1_a,p1_b,p1_c, p2_a,p2_b,p2_c, Rsquared] = fit_Gaussian_model_monosom
 	widths(widths < 2) = 2;
 	p1_c=widths(1); p2_c=widths(2);
 
-	%%% Calculate R^2 for fit line.
+	%%% Calculate R² for fit line.
 	%------------------------------------
 	p1_fit = gaussian(time, p1_a, p1_b, p1_c);
 	p2_fit = gaussian(time, p2_a, p2_b, p2_c);
@@ -68,7 +68,7 @@ function [p1_a,p1_b,p1_c, p2_a,p2_b,p2_c, Rsquared] = fit_Gaussian_model_monosom
 			plot(p1_fit,'-','color',[0 0.75 0.75],'lineWidth',2);
 			plot(p2_fit,'-','color',[0 0.75 0.75],'lineWidth',2);
 			plot(fitted,'-','color',[0 0.00 0.00],'lineWidth',2);
-			text(100,0.5,['R^2 = ', num2str(Rsquared)],"interpreter", "none");
+			text(100,0.5,['R² = ', num2str(Rsquared)],"interpreter", "none");
 		end;
 		hold off;
 
