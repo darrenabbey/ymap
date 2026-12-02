@@ -36,10 +36,23 @@
 			// Show queue status.
 			require 'queue_status.php';
 			require_once 'estimate_queue_time.php';
-			$estimates     = getDynamicQueueTimeEstimates($base_dir, $QUEUE_TIME_ESTIMATE);
-			$estInstallMin = $estimates['install_min'];
-			$estUpdateMin  = $estimates['update_min'];
+			$estimates     = getDynamicQueueTimeEstimates($base_dir);
+			$estInstallMin = $estimates['install_min']; // int or null
+			$estUpdateMin  = $estimates['update_min'];  // int or null
 			$queue_count   = (int)$queue_status_init + (int)$queue_status_start;
+
+			// Build dynamic runtime summary only for types with measured history
+			$estParts = [];
+			if ($estInstallMin !== null) {
+				$estParts[] = "new datasets take ~" . $estInstallMin . ($estInstallMin === 1 ? " minute" : " minutes");
+			}
+			if ($estUpdateMin !== null) {
+				$estParts[] = "updates take ~" . $estUpdateMin . ($estUpdateMin === 1 ? " minute" : " minutes");
+			}
+			$estSummary = !empty($estParts)
+				? "Based on recent runs, " . implode(" and ", $estParts) . ". "
+				: "";
+
 
 			if ($queue_count > 0) {
 				// Format natural singular/plural counts and verb agreement.
@@ -55,38 +68,43 @@
 						$firstCount = $queue_status_update;
 					}
 				}
-				$verb           = ($firstCount === 1) ? "is" : "are";
-				$queueDesc      = !empty($parts) ? implode(" and ", $parts) : "0 datasets";
-				$parallel       = max(1, (int)$MAX_QUEUE_PARALLEL);
-				$workerStr      = ($parallel > 1) ? "processing up to " . $MAX_QUEUE_PARALLEL . " at a time" : "processing 1 at a time";
+				$verb      = ($firstCount === 1) ? "is" : "are";
+				$queueDesc = !empty($parts) ? implode(" and ", $parts) : "0 datasets";
+				$parallel  = max(1, (int)$MAX_QUEUE_PARALLEL);
+				$workerStr = ($parallel > 1) ? "processing up to " . $MAX_QUEUE_PARALLEL . " at a time" : "processing 1 at a time";
 
-				// Build string describing when the queue will finish.
-				$queuedNew      = (int)$queue_status_new;
-				$queuedUpdates  = (int)$queue_status_update;
-				$totalQueueMins = ($queuedUpdates * $estUpdateMin) + ($queuedNew * $estInstallMin);
-				$waitHours      = $totalQueueMins / 60 / $parallel;
+				// Calculate wait time only if we have at least one measured estimate
+				$waitSentence = "";
+				if ($estInstallMin !== null || $estUpdateMin !== null) {
+					$effInstall     = $estInstallMin ?? $estUpdateMin;
+					$effUpdate      = $estUpdateMin ?? $estInstallMin;
+					$queuedNew      = (int)$queue_status_new;
+					$queuedUpdates  = (int)$queue_status_update;
+					$totalQueueMins = ($queuedUpdates * $effUpdate) + ($queuedNew * $effInstall);
+					$waitHours      = $totalQueueMins / 60 / $parallel;
 
-				if ($waitHours < 1.0) {
-					$waitMins = max(1, (int)round($totalQueueMins / $parallel));
-					$waitStr  = $waitMins . ($waitMins === 1 ? " minute" : " minutes");
-				} elseif ($waitHours < 24.0) {
-					$waitStr  = number_format($waitHours, 1) . " hours";
-				} else {
-					$waitDays = $waitHours / 24.0;
-					$waitStr  = number_format($waitDays, 1) . " days";
+					if ($waitHours < 1.0) {
+						$waitMins = max(1, (int)round($totalQueueMins / $parallel));
+						$waitStr  = $waitMins . ($waitMins === 1 ? " minute" : " minutes");
+					} elseif ($waitHours < 24.0) {
+						$waitStr  = number_format($waitHours, 1) . " hours";
+					} else {
+						$waitDays = $waitHours / 24.0;
+						$waitStr  = number_format($waitDays, 1) . " days";
+					}
+					$waitSentence = "Data uploaded now should start processing in ~" . $waitStr . ".";
 				}
 
 				// Time estimates before recent speed improvements:
-				//	New:	~91 min
-				//	Update:	~40 min
+				//	New:	~81 min
+				//	Update:	~92 min
 				// Time estimates after recent speed improvements:
 				//	New:	
 				//	Update:	
 
 				// Output queue status text.
-				echo "<b>There " . $verb . " currently " . $queueDesc . " in the queue (" . $workerStr . ").</b><br>"
-					. "Based on recent runs, new datasets take ~" . $estInstallMin . " minutes and updates take ~" . $estUpdateMin . " minutes. "
-					. "Data uploaded now should start processing in ~" . $waitStr . ".<br><br>";
+                                echo "<b>There " . $verb . " currently " . $queueDesc . " in the queue (" . $workerStr . ").</b><br>"
+                                        . $estSummary . $waitSentence . "<br><br>";
 			} else {
 				echo "<b>There are currently no datasets in the queue.</b><br>Based on recent runs, new datasets take ~".$estInstallMin." minutes"
 					." and updates take ~".$estUpdateMin." minutes to complete.<br><br>";
