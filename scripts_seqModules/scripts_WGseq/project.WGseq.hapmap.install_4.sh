@@ -381,7 +381,7 @@ projectName="${project##*/}";  # Extracts everything after the / in a project na
 if [[ -f "$genomeDirectory/genome_annotations.gff" ]]
 then
 	echo -e "Updating output GFF file." >> $condensedLog;
-	echo -e "\t\tGenome annotation file (genome_annotations.gff) file installed in used genome, updating project generated GFF file to include overlapping annotations." >> $logName;
+	echo -e "\t\tGenome annotation file (genome_annotations.gff) installed in used genome, updating project generated GFF file to include overlapping annotations." >> $logName;
 	cd $main_dir"/scripts_seqModules/scripts_WGseq/";
 	python3 findOverlappingAnnotations.py "$projectDirectory/cnv.$projectName.CNVs.gff3" "$genomeDirectory/genome_annotations.gff" > "$projectDirectory/cnv.$projectName.CNVs.gff3.temp" 2>> $logName;
 	cd $main_dir;
