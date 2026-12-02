@@ -306,7 +306,10 @@ def main():
 		if unique_genes:
 			shape.set("data-genes", " | ".join(unique_genes))
 
-		tree.write(svg_out, encoding="utf-8", xml_declaration=True)
+	# Write ONCE after all shapes are annotated, buffering for speed.
+	with open(svg_out, "wb", buffering=16 * 1024 * 1024) as out_fh:
+		tree.write(out_fh, encoding="utf-8", xml_declaration=True)
+
 
 if __name__ == "__main__":
 	main()
