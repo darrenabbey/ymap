@@ -39,34 +39,40 @@
 			$estimates     = getDynamicQueueTimeEstimates($base_dir, $QUEUE_TIME_ESTIMATE);
 			$estInstallMin = $estimates['install_min'];
 			$estUpdateMin  = $estimates['update_min'];
-
-			$queue_count    = (int)$queue_status_init + (int)$queue_status_start;
-			$queuedNew      = (int)$queue_status_new;
-			$queuedUpdates  = (int)$queue_status_update;
-			$totalQueueMins = ($queuedUpdates * $estUpdateMin) + ($queuedNew * $estInstallMin);
-			$parallel       = max(1, (int)$MAX_QUEUE_PARALLEL);
-			$waitHours      = $totalQueueMins / 60.0 / $parallel;
+			$queue_count   = (int)$queue_status_init + (int)$queue_status_start;
 
 			if ($queue_count > 0) {
-				$breakdown = [];
-				if ($queuedNew > 0)     $breakdown[] = $queuedNew." new";
-				if ($queuedUpdates > 0) $breakdown[] = $queuedUpdates." update".($queuedUpdates > 1 ? "s" : "");
-				$breakdownStr = !empty($breakdown) ? " (".implode(", ", $breakdown).")" : "";
+				// Format natural singular/plural counts and verb agreement.
+				$parts = [];
+				$firstCount = 0;
+				if ($queue_status_new > 0) {
+					$parts[] = $queue_status_new . " new " . ($queue_status_new === 1 ? "dataset" : "datasets");
+					$firstCount = $queue_status_new;
+				}
+				if ($queue_status_update > 0) {
+					$parts[] = $queue_status_update . " updating " . ($queue_status_update === 1 ? "dataset" : "datasets");
+					if ($firstCount === 0) {
+						$firstCount = $queue_status_update;
+					}
+				}
+				$verb           = ($firstCount === 1) ? "is" : "are";
+				$queueDesc      = !empty($parts) ? implode(" and ", $parts) : "0 datasets";
+				$parallel       = max(1, (int)$MAX_QUEUE_PARALLEL);
+				$workerStr      = ($parallel > 1) ? "processing up to " . $MAX_QUEUE_PARALLEL . " at a time" : "processing 1 at a time";
 
-				$waitHours = $totalQueueMins / 60 / $parallel;
-				$waitStr   = ($waitHours < 1.0)
+				// Build string describing when the queue will finish.
+				$queuedNew      = (int)$queue_status_new;
+				$queuedUpdates  = (int)$queue_status_update;
+				$totalQueueMins = ($queuedUpdates * $estUpdateMin) + ($queuedNew * $estInstallMin);
+				$waitHours      = $totalQueueMins / 60 / $parallel;
+				$waitStr        = ($waitHours < 1.0)
 					? max(1, (int)round($totalQueueMins / $parallel))." minutes"
 					: number_format($waitHours, 1)." hours";
 
-				if ($parallel > 1) {
-					echo "<b>There are currently ".$queue_count." datasets".$breakdownStr." in the queue, which is running up to ".$MAX_QUEUE_PARALLEL." datasets"
-						." at a time.</b><br>Based on recent runs, new datasets take ~".$estInstallMin." minutes and updates take ~".$estUpdateMin." minutes to complete."
-						." Data uploaded now will start processing in ~".$waitStr.".<br><br>";
-				} else {
-					echo "<b>There are currently ".$queue_count." datasets".$breakdownStr." in the queue, which is running 1 dataset at a time.</b><br>"
-						."Based on recent runs, new datasets take ~".$estInstallMin." minutes and updates take ~".$estUpdateMin." minutes to complete."
-						." Data uploaded now will start processing in ~".$waitStr.".<br><br>";
-				}
+				// Output queue status text.
+				echo "<b>There " . $verb . " currently " . $queueDesc . " in the queue (" . $workerStr . ").</b><br>"
+					. "Based on recent runs, new datasets take ~" . $estInstallMin . " minutes and updates take ~" . $estUpdateMin . " minutes. "
+					. "Data uploaded now should start processing in ~" . $waitStr . ".<br><br>";
 			} else {
 				echo "<b>There are currently no datasets in the queue.</b><br>Based on recent runs, new datasets take ~".$estInstallMin." minutes"
 					." and updates take ~".$estUpdateMin." minutes to complete.<br><br>";
