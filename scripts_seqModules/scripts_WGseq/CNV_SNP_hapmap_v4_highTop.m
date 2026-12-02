@@ -106,54 +106,8 @@ if (Make_figure == true)
 	    stacked_fig_width,stacked_chrom_font_size,stacked_title_size,stacked_axis_font_size,...
 	    gca_stacked_font_size,stacked_copy_font_size,max_chrom_label_size] = Load_size_info(chrom_in_use,num_chroms,chrom_label,chrom_size);
 
-	fprintf('\t|\tCount SNPs per chromosome bin.\n');
-	% threshold for full color saturation in SNP/LOH figure.
-	% synced to bases_per_bin as below, or defaulted to 50.
-
-	%DRAGON Threshold set for good figures with Candida albicans. Other species with less SNPs may not be ideal.
-	%full_data_threshold = 45;	%floor(bases_per_bin_SNP/100);	% C. albicans, highly heterozygous.
-	%full_data_threshold = 4;	%floor(bases_per_bin_SNP/1000);	% C. parapsilosis, far less heterozygous.
-
-	if (exist([genomeDir 'threshold.SNPs.txt'],'file') == 0)
-		% default if no threshold.SNPs.txt file is found; works well for Candida albicans or genomes with large numbers of SNPs.
-		full_data_threshold = 45;
-	else
-		full_data_threshold = str2num(fileread([genomeDir 'threshold.SNPs.txt']));
-	end;
-
-	Standard_fig = figure(1);
-
-	for chrom = 1:length(chrom_in_use)
-		if (chrom_in_use(chrom) == 1)
-			SNPbin_mask = (chroms == chrom);
-			num_bins = sum(SNPbin_mask);
-			SNPbin_indices = find(SNPbin_mask);
-
-			for line_idx = SNPbin_indices(:)'
-				idx = per_chrom_SNPindex(line_idx);
-				% the number of heterozygous data points in this bin.
-				SNPs_count{chrom}(idx)                                 = length(chrom_SNPdata{chrom,1}{idx}) + length(chrom_SNPdata{chrom,2}{idx});
-
-				% divide by the threshold for full color saturation in SNP/LOH figure.
-				SNPs_to_fullData_ratio{chrom}(idx)                     = SNPs_count{chrom}(idx)/full_data_threshold;
-
-				% any bins with more data than the threshold for full color saturation are limited to full saturation.
-				SNPs_to_fullData_ratio{chrom}(SNPs_to_fullData_ratio{chrom} > 1) = 1;
-
-				phased_plot{chrom}(idx)                                = length(chrom_SNPdata{chrom,1}{idx});             % phased data.
-				phased_plot2{chrom}(idx)                               = phased_plot{chrom}(idx)/full_data_threshold;   %
-				phased_plot2{chrom}(phased_plot2{chrom} > 1)                     = 1;                                                   %
-
-				unphased_plot{chrom}(idx)                              = length(chrom_SNPdata{chrom,2}{idx});             % unphased data.
-				unphased_plot2{chrom}(idx)                             = unphased_plot{chrom}(idx)/full_data_threshold; %
-				unphased_plot2{chrom}(unphased_plot2{chrom} > 1)                 = 1;                                                   %
-			end;
-		end;
-	end;
-
-	fprintf('\n');
-	largestchrom = find(chrom_width == max(chrom_width));
-	largestchrom = largestchrom(1);
+	[largestchrom, full_data_threshold, SNPs_count, SNPs_to_fullData_ratio, phased_plot, phased_plot2, unphased_plot, unphased_plot2] = ...
+	calculate_SNP_bin_intensities(genomeDir, chrom_width, bases_per_bin_SNP, chrom_in_use, chroms, per_chrom_SNPindex, bin_start, bin_end, chrom_SNPdata);
 
 
 	%% =========================================================================================
