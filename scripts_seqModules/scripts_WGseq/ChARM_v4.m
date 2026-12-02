@@ -454,7 +454,7 @@ if (~data_loaded)
 		dataShow = data4;
 		draw_Charm_plot_2;
 		print(fig,[projectDir 'fig.ChARM_test.4.' figVer 'eps'], '-depsc');
-		(fig,[projectDir 'fig.ChARM_test.4.' figVer 'png'], '-dpng', '-r150', '-GraphicsAlphaBits=4', '-tight');
+		print(fig,[projectDir 'fig.ChARM_test.4.' figVer 'png'], '-dpng', '-r150', '-GraphicsAlphaBits=4', '-tight');
 		%% change permissions.
 		system(['chmod 774 ' projectDir 'fig.ChARM_test.4.' figVer 'eps']);
 		system(['chmod 774 ' projectDir 'fig.ChARM_test.4.' figVer 'png']);
