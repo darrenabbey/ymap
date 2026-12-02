@@ -86,7 +86,7 @@ function [G1_a, G1_b, G1_c, Rsquared] = fit_Gaussian_model2(workingDir, data, lo
 		hold off;
 
 		saveName = [workingDir 'CNV_GaussFit.' descriptionString '.png'];
-		saveas(fig, saveName, 'png');
+		print(fig, saveName, '-dpng', '-r150', '-GraphicsAlphaBits=4', '-tight');
 		delete(fig);
 	end;
 	%----------------------------------------------------------------------

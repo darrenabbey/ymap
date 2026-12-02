@@ -587,9 +587,9 @@ if (Make_figure == true)
 
 	set(Linear_fig,'PaperPosition',[0 0 linear_fig_width linear_fig_height]);
 	fprintf('\t|\tSaving linear figure in EPS format.\n');
-	saveas(Linear_fig, [projectDir 'fig.allelic_ratio-map.b2.' figVer 'eps'], 'epsc');
+	print(Linear_fig, [projectDir 'fig.allelic_ratio-map.b2.' figVer 'eps'], '-depsc');
 	fprintf('\t|\tSaving linear figure in PNG format.\n');
-	saveas(Linear_fig, [projectDir 'fig.allelic_ratio-map.b2.' figVer 'png'], 'png');
+	print(Linear_fig, [projectDir 'fig.allelic_ratio-map.b2.' figVer 'png'], '-dpng', '-r150', '-GraphicsAlphaBits=4', '-tight');
 
 	%% change permissions of figures.
 	system(['chmod 774 ' projectDir 'fig.allelic_ratio-map.b2.' figVer 'eps']);

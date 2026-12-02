@@ -420,8 +420,8 @@ if (~data_loaded)
 		fig = figure(1);
 		dataShow = data1;
 		draw_Charm_plot_1;
-		saveas(fig,[projectDir 'fig.ChARM_test.1.' figVer 'eps'], 'epsc');
-		saveas(fig,[projectDir 'fig.ChARM_test.1.' figVer 'png'], 'png');
+		print(fig,[projectDir 'fig.ChARM_test.1.' figVer 'eps'], '-depsc');
+		print(fig,[projectDir 'fig.ChARM_test.1.' figVer 'png'], '-dpng', '-r150', '-GraphicsAlphaBits=4', '-tight');
 		%% change permissions of file.
 		system(['chmod 774 ' projectDir 'fig.ChARM_test.1.' figVer 'eps']);
 		system(['chmod 774 ' projectDir 'fig.ChARM_test.1.' figVer 'png']);
@@ -431,8 +431,8 @@ if (~data_loaded)
 		fig = figure(2);
 		dataShow = data2;
 		draw_Charm_plot_1;
-		saveas(fig,[projectDir 'fig.ChARM_test.2.' figVer 'eps'], 'epsc');
-		saveas(fig,[projectDir 'fig.ChARM_test.2.' figVer 'png'], 'png');
+		print(fig,[projectDir 'fig.ChARM_test.2.' figVer 'eps'], '-depsc');
+		print(fig,[projectDir 'fig.ChARM_test.2.' figVer 'png'], '-dpng', '-r150', '-GraphicsAlphaBits=4', '-tight');
 		%% change permissions.
 		system(['chmod 774 ' projectDir 'fig.ChARM_test.2.' figVer 'eps']);
 		system(['chmod 774 ' projectDir 'fig.ChARM_test.2.' figVer 'png']);
@@ -442,8 +442,8 @@ if (~data_loaded)
 		fig = figure(3);
 		dataShow = data3;
 		draw_Charm_plot_1;
-		saveas(fig,[projectDir 'fig.ChARM_test.3.' figVer 'eps'], 'epsc');
-		saveas(fig,[projectDir 'fig.ChARM_test.3.' figVer 'png'], 'png');
+		print(fig,[projectDir 'fig.ChARM_test.3.' figVer 'eps'], '-depsc');
+		print(fig,[projectDir 'fig.ChARM_test.3.' figVer 'png'], '-dpng', '-r150', '-GraphicsAlphaBits=4', '-tight');
 		%% change permissions.
 		system(['chmod 774 ' projectDir 'fig.ChARM_test.3.' figVer 'eps']);
 		system(['chmod 774 ' projectDir 'fig.ChARM_test.3.' figVer 'png']);
@@ -453,8 +453,8 @@ if (~data_loaded)
 		fig = figure(4);
 		dataShow = data4;
 		draw_Charm_plot_2;
-		saveas(fig,[projectDir 'fig.ChARM_test.4.' figVer 'eps'], 'epsc');
-		saveas(fig,[projectDir 'fig.ChARM_test.4.' figVer 'png'], 'png');
+		print(fig,[projectDir 'fig.ChARM_test.4.' figVer 'eps'], '-depsc');
+		(fig,[projectDir 'fig.ChARM_test.4.' figVer 'png'], '-dpng', '-r150', '-GraphicsAlphaBits=4', '-tight');
 		%% change permissions.
 		system(['chmod 774 ' projectDir 'fig.ChARM_test.4.' figVer 'eps']);
 		system(['chmod 774 ' projectDir 'fig.ChARM_test.4.' figVer 'png']);
@@ -897,8 +897,8 @@ if (~data_loaded)
 		fig = figure(1);    dataShow = data1;
 		set(gcf, 'Position', [0 70 1024 600]*2);
 		draw_Charm_plot_2;
-		saveas(fig,[projectDir 'fig.ChARM_test.5.' figVer 'eps'], 'epsc');
-		saveas(fig,[projectDir 'fig.ChARM_test.5.' figVer 'png'], 'png');
+		print(fig,[projectDir 'fig.ChARM_test.5.' figVer 'eps'], '-depsc');
+		print(fig,[projectDir 'fig.ChARM_test.5.' figVer 'png'], '-dpng', '-r150', '-GraphicsAlphaBits=4', '-tight');
 		%% change permissions.
 		system(['chmod 774 ' projectDir 'fig.ChARM_test.5.' figVer 'eps']);
 		system(['chmod 774 ' projectDir 'fig.ChARM_test.5.' figVer 'png']);

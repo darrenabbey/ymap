@@ -96,7 +96,7 @@ function [p1_a,p1_b,p1_c, p2_a,p2_b,p2_c, p3_a,p3_b,p3_c, skew_factor] = fit_Gau
 	plot(p3_fit,'-','color',[0 0.75 0.75],'lineWidth',2);
 	plot(fitted,'-','color',[0 0.00 0.00],'lineWidth',2);
 	hold off;
-	saveas(fig, [workingDir 'initGaussianFit_final.png'], 'png');
+	print(fig, [workingDir 'initGaussianFit_final.png'], '-dpng',   '-r150', '-GraphicsAlphaBits=4', '-tight');
 	delete(fig);
 	%----------------------------------------------------------------------
 

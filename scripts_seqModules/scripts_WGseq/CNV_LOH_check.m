@@ -675,7 +675,7 @@ fprintf('[CNV_LOH_check.m : DEBUG-2] ===========================================
 	ylabel('SNP ratio R^2 values.');
 
 	%%% Save figure.
-	saveas(Rsquared_fig, [projectDir 'fig.Rsquared.' figVer num2str(countIters) '.png'], 'png');
+	print(Rsquared_fig, [projectDir 'fig.Rsquared.' figVer num2str(countIters) '.png'], '-dpng', '-r150', '-GraphicsAlphaBits=4', '-tight');
 	delete(Rsquared_fig);
 
 	%%% change permissions of figure.

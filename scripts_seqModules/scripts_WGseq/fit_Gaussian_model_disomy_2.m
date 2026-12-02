@@ -83,7 +83,7 @@ function [p1_a, p1_b, p1_c, p2_a, p2_b, p2_c, p3_a, p3_b, p3_c, Rsquared] = fit_
 			end;
 		end;
 		saveName = [workingDir 'SNP_GaussFit.' descriptionString '.disomy.png'];
-		saveas(fig, saveName, 'png');
+		print(fig, saveName, '-dpng',   '-r150', '-GraphicsAlphaBits=4', '-tight');
 		delete(fig);
 	end;
 	%----------------------------------------------------------------------
