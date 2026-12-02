@@ -82,7 +82,7 @@ function [G1_a, G1_b, G1_c, Rsquared] = fit_Gaussian_model2(workingDir, data, lo
 		hold on;
 		title(['CNV Gaussian model; ' descriptionString]);
 		plot(fitted,'-','color',[0.00 0.50 0.50],'lineWidth',2);
-		text(100,0.5,['R² = ', num2str(Rsquared)],"interpreter", "latex");
+		text(100,0.5,['R² = ', num2str(Rsquared)],"interpreter", "none");
 		hold off;
 
 		saveName = [workingDir 'CNV_GaussFit.' descriptionString '.png'];
