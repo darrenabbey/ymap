@@ -350,20 +350,28 @@ print('### Data from each fragment: [chrNum, bpStart, bpEnd, aveDepth]')
 #============================================================================================================
 # Code section to output information about read average per standard bin genome fragment.
 #------------------------------------------------------------------------------------------------------------
-with open(logName, "a") as myfile:
-	myfile.write("\t\t|\tOutput condensed CNV per fragment information.\n")
-for fragment in range(numFragments):
-	# Output a line for each fragment.
-	#     fragments[fragment] = [chr_num,bp_start,bp_end, aveDepth]
-	#     0) chr_num
-	#     1) bp_start
-	#     2) bp_end
-	#     3) average reads
-	chr_num         = fragments[fragment][0]
-	bp_start        = fragments[fragment][1]
-	bp_end          = fragments[fragment][2]
-	read_average    = fragments[fragment][5]
-	print(str(chr_num) + '\t' + str(bp_start) + '\t' + str(bp_end) + '\t' + str(read_average))
+# Output a line for each fragment.
+#     fragments[fragment] = [chr_num,bp_start,bp_end, aveDepth]
+#     0) chr_num
+#     1) bp_start
+#     2) bp_end
+#     3) average reads
+#------------------------------------------------------------------------------------------------------------
+
+#with open(logName, "a") as myfile:
+#	myfile.write("\t\t|\tOutput condensed CNV per fragment information.\n")
+#for fragment in range(numFragments):
+#	chr_num         = fragments[fragment][0]
+#	bp_start        = fragments[fragment][1]
+#	bp_end          = fragments[fragment][2]
+#	read_average    = fragments[fragment][5]
+#	print(str(chr_num) + '\t' + str(bp_start) + '\t' + str(bp_end) + '\t' + str(read_average))
+
+out_lines = [
+	f"{frag[0]}\t{frag[1]}\t{frag[2]}\t{frag[5]}\n";
+	for frag in fragments;
+]
+sys.stdout.write("".join(out_lines));
 #------------------------------------------------------------------------------------------------------------
 # End of code section to output information about fragments.
 #============================================================================================================
@@ -373,6 +381,7 @@ print("### " + str(time.process_time()-t1) + "seconds to output basic stats of e
 print("### " + str(time.process_time()-t0) + "seconds to complete processing of fragment definitions.")
 
 with open(logName, "a") as myfile:
+	myfile.write("\t\t|\tOutput condensed CNV per fragment information.\n");
 	myfile.write("\t\t|\tTime to process = " + str(time.process_time()-t0) +"\n")
 	myfile.write("\t\t*-------------------------------------------------------------------------------------------------------*\n")
 	myfile.write("\t\t| End of Log from 'scripts_seqModules/scripts_WGseq/dataset_process_for_CNV_analysis.WGseq.py'          |\n")

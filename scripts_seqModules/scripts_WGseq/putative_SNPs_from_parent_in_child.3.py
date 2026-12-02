@@ -5,59 +5,59 @@
 ###
 
 
-def process_ChildLine(entry_line):
-	global chrNums
-	global chrName
-	global chrCount
-	# Process 'SNP_CNV_v1.txt' file line.
-	# example lines:
-	#       chromosome               coord   total   ref   A    T    G    C
-	#       ChrA_C_glabrata_CBS138   45      36      C     0    0    0    36
-	#       ChrA_C_glabrata_CBS138   46      37      T     0    37   0    0
-	#       ChrA_C_glabrata_CBS138   47      38      A     38   0    0    0
-	#       ChrA_C_glabrata_CBS138   48      39      A     39   0    0    0
-	child_line = string.strip(entry_line)
-	child_line = child_line.split('\t')
-	C_chr_name = child_line[0]   # chr name of bp.          : Ca21chrR_C_albicans_SC5314
-	C_position = child_line[1]   # chr position of bp.      : 2286371
-	C_countTot = child_line[2]   # total count at bp.       : 101
-	C_refBase  = child_line[3]   # reference base at bp.    : T
-	C_countA   = child_line[4]   # count of A.              : 100
-	C_countT   = child_line[5]   # count of T.              : 0
-	C_countG   = child_line[6]   # count of G.              : 0
-	C_countC   = child_line[7]   # count of C.              : 1
-	# Determine chrID associated with chromosome name.
-	C_chr = 0
-	for x in range(0,chrCount):
-		if (chrNums[x] != 0):
-			if chrName[x] == C_chr_name:
-				C_chr = x+1
-	C_chrName = chrName[C_chr-1]
-	return C_chr,C_chrName,C_position,C_countA,C_countT,C_countG,C_countC
+#def process_ChildLine(entry_line):
+#	global chrNums
+#	global chrName
+#	global chrCount
+#	# Process 'SNP_CNV_v1.txt' file line.
+#	# example lines:
+#	#       chromosome               coord   total   ref   A    T    G    C
+#	#       ChrA_C_glabrata_CBS138   45      36      C     0    0    0    36
+#	#       ChrA_C_glabrata_CBS138   46      37      T     0    37   0    0
+#	#       ChrA_C_glabrata_CBS138   47      38      A     38   0    0    0
+#	#       ChrA_C_glabrata_CBS138   48      39      A     39   0    0    0
+#	child_line = string.strip(entry_line)
+#	child_line = child_line.split('\t')
+#	C_chr_name = child_line[0]   # chr name of bp.          : Ca21chrR_C_albicans_SC5314
+#	C_position = child_line[1]   # chr position of bp.      : 2286371
+#	C_countTot = child_line[2]   # total count at bp.       : 101
+#	C_refBase  = child_line[3]   # reference base at bp.    : T
+#	C_countA   = child_line[4]   # count of A.              : 100
+#	C_countT   = child_line[5]   # count of T.              : 0
+#	C_countG   = child_line[6]   # count of G.              : 0
+#	C_countC   = child_line[7]   # count of C.              : 1
+#	# Determine chrID associated with chromosome name.
+#	C_chr = 0
+#	for x in range(0,chrCount):
+#		if (chrNums[x] != 0):
+#			if chrName[x] == C_chr_name:
+#				C_chr = x+1
+#	C_chrName = chrName[C_chr-1]
+#	return C_chr,C_chrName,C_position,C_countA,C_countT,C_countG,C_countC
 
-def process_trimmedParentLine(entry_line):
-	global chrNums
-	global chrName
-	global chrCount
-	# Process 'trimmed_SNPs_v5.txt' file line.
-	# example lines:
-	#       chromosome                   coord   A    T     G   C
-	#       Ca21chr1_C_albicans_SC5314   13988   1    12    0   0
-	#       Ca21chr1_C_albicans_SC5314   13993   12   0     0   1
-	#       Ca21chr1_C_albicans_SC5314   14003   1    412   0   0
-	#       Ca21chr1_C_albicans_SC5314   14004   1    413   0   0
-	parent_line = string.strip(entry_line);
-	parent_line = parent_line.split('\t');
-	P_chr_name  = parent_line[0];   # chr name of bp.          : Ca21chrR_C_albicans_SC5314
-	P_position  = parent_line[1];   # chr position of bp.      : 2286371
-	# Determine chrID associated with chromosome name.
-	P_chr = 0;
-	for x in range(0,chrCount):
-		if (chrNums[x] != 0):
-			if chrName[x] == P_chr_name:
-				P_chr = x+1;
-	P_chrName = chrName[P_chr-1];
-	return P_chr,P_chrName,P_position;
+#def process_trimmedParentLine(entry_line):
+#	global chrNums
+#	global chrName
+#	global chrCount
+#	# Process 'trimmed_SNPs_v5.txt' file line.
+#	# example lines:
+#	#       chromosome                   coord   A    T     G   C
+#	#       Ca21chr1_C_albicans_SC5314   13988   1    12    0   0
+#	#       Ca21chr1_C_albicans_SC5314   13993   12   0     0   1
+#	#       Ca21chr1_C_albicans_SC5314   14003   1    412   0   0
+#	#       Ca21chr1_C_albicans_SC5314   14004   1    413   0   0
+#	parent_line = string.strip(entry_line);
+#	parent_line = parent_line.split('\t');
+#	P_chr_name  = parent_line[0];   # chr name of bp.          : Ca21chrR_C_albicans_SC5314
+#	P_position  = parent_line[1];   # chr position of bp.      : 2286371
+#	# Determine chrID associated with chromosome name.
+#	P_chr = 0;
+#	for x in range(0,chrCount):
+#		if (chrNums[x] != 0):
+#			if chrName[x] == P_chr_name:
+#				P_chr = x+1;
+#	P_chrName = chrName[P_chr-1];
+#	return P_chr,P_chrName,P_position;
 
 import string, sys, time
 
@@ -172,80 +172,168 @@ for line in figureDefinitionData:
 							myfile.write("\t\t|\t\t" + str(chr_num) + " : " + chr_name + " = " + chr_nameShort + "\n")
 figureDefinitionFile.close()
 
+## Put the chromosome count into a smaller name for later use.
+#chrCount = chrName_maxcount
+#with open(logName, "a") as myfile:
+#	myfile.write("\t\t|\t\tMax chr string : "+str(chrCount)+"\n")
+##............................................................................................................
+#
+#with open(logName, "a") as myfile:
+#	myfile.write("\t\t|\tOpen 'trimmed_SNPs_v5.parent.txt' file.\n")
+#
+##............................................................................................................
+# Put the chromosome count into a smaller name for later use.
+#
+#count            = 0
+#old_chr          = 0
+#fragment_found   = 0
+#last_fragment    = 0
+#current_fragment = 0
+#log_count        = 0
+#log_offset       = 0
+#
+#print('### Chromosomes of interest : ');
+#for x in range(0,chrCount):
+#	if (chrNums[x] != 0):
+#		print('### \t' + str(x+1) + ' : ' + str(chrName[x]))
+#
+#
+## Process "trimmed_SNPs_v5.parent.txt" file containing SNP position data from the parent, as well as "SNP_CNV_v1.txt" for the data from the child.
+#with open(logName, "a") as myfile:
+#	myfile.write("\t\t|\tLoading SNP coordinates from parent dataset.\n");
+#print('### Data lines for each het locus in parent : [chromosome_name, bp_coordinate, countA, countT, countG, countC]');
+#data_P      = open(inputFile_trimmedP,"r");
+#old_P_chrID = 0;
+#parent_SNPs = [];
+#for line_P in data_P:
+#	if (len(line_P) > 0):
+#		if (line_P[0] != "#"):
+#			P_chrID,P_chrName,P_position = process_trimmedParentLine(line_P);
+#			if P_chrID != old_P_chrID:
+#				with open(logName, "a") as myfile:
+#					myfile.write("\t\t|\t\tchr = "+str(P_chrName)+"\n");
+#			parent_SNPs.append([P_chrName,P_position]);
+#			old_P_chrID = P_chrID;
+#data_P.close();
+#
+## Process child dataset for matches to parent.
+#with open(logName, "a") as myfile:
+#	myfile.write("\t\t|\tScreening through child dataset for coordinates matching parental SNP coordinates.\n");
+#data_C           = open(inputFile_C,"r");
+#old_C_chrID      = 0;
+#child_SNPs       = [];
+#child_SNPs_small = [];
+#for line_C in data_C:
+#	if (len(line_C) > 0):
+#		if (line_C[0] != "#"):
+#			C_chrID,C_chrName,C_position,C_countA,C_countT,C_countG,C_countC = process_ChildLine(line_C)
+#			if C_chrID != old_C_chrID:
+#				with open(logName, "a") as myfile:
+#					myfile.write("\t\t|\t\tchr = "+str(C_chrName)+"\n");
+#			putative_SNP = [C_chrName,C_position];
+#			if putative_SNP in parent_SNPs:
+#				child_SNPs.append([C_chrName,C_position,C_countA,C_countT,C_countG,C_countC]);
+#				child_SNPs_small.append([C_chrName,C_position]);
+#			old_C_chrID = C_chrID;
+#data_C.close()
+#
+## Output child lines from parent positions.
+#with open(logName, "a") as myfile:
+#	myfile.write("\t\t|\tOutputting lines from child dataset that match coordinates of parental SNP coordinates.\n");
+#for SNP in parent_SNPs:
+#	if SNP in child_SNPs_small:
+#		SNP_data = child_SNPs[child_SNPs_small.index(SNP)];
+#		print(SNP[0]+"\t"+SNP[1]+"\t"+SNP_data[2]+"\t"+SNP_data[3]+"\t"+SNP_data[4]+"\t"+SNP_data[5]);
+#	else:
+#		print(SNP[0]+"\t"+SNP[1]+"\t0\t0\t0\t0");
+
+
+
 # Put the chromosome count into a smaller name for later use.
 chrCount = chrName_maxcount
 with open(logName, "a") as myfile:
-	myfile.write("\t\t|\t\tMax chr string : "+str(chrCount)+"\n")
-#............................................................................................................
-
-with open(logName, "a") as myfile:
+	myfile.write("\t\t|\t\tMax chr string : " + str(chrCount) + "\n")
 	myfile.write("\t\t|\tOpen 'trimmed_SNPs_v5.parent.txt' file.\n")
 
-#............................................................................................................
+print('### Chromosomes of interest : ')
+for x in range(0, chrCount):
+	if chrNums[x] != 0:
+		print('### \t' + str(x + 1) + ' : ' + str(chrName[x]))
 
-count            = 0
-old_chr          = 0
-fragment_found   = 0
-last_fragment    = 0
-current_fragment = 0
-log_count        = 0
-log_offset       = 0
+# O(1) set of valid nuclear chromosome names (prevents Mito/chr0 wrap-around bug)
+valid_chrs = {
+	chrName[x]
+	for x in range(chrCount)
+	if chrNums[x] != 0 and chrName[x]
+}
 
-print('### Chromosomes of interest : ');
-for x in range(0,chrCount):
-	if (chrNums[x] != 0):
-		print('### \t' + str(x+1) + ' : ' + str(chrName[x]))
-
-
-# Process "trimmed_SNPs_v5.parent.txt" file containing SNP position data from the parent, as well as "SNP_CNV_v1.txt" for the data from the child.
+# Process "trimmed_SNPs_v5.parent.txt" file containing SNP position data from the parent.
 with open(logName, "a") as myfile:
-	myfile.write("\t\t|\tLoading SNP coordinates from parent dataset.\n");
-print('### Data lines for each het locus in parent : [chromosome_name, bp_coordinate, countA, countT, countG, countC]');
-data_P      = open(inputFile_trimmedP,"r");
-old_P_chrID = 0;
-parent_SNPs = [];
-for line_P in data_P:
-	if (len(line_P) > 0):
-		if (line_P[0] != "#"):
-			P_chrID,P_chrName,P_position = process_trimmedParentLine(line_P);
-			if P_chrID != old_P_chrID:
-				with open(logName, "a") as myfile:
-					myfile.write("\t\t|\t\tchr = "+str(P_chrName)+"\n");
-			parent_SNPs.append([P_chrName,P_position]);
-			old_P_chrID = P_chrID;
-data_P.close();
+	myfile.write("\t\t|\tLoading SNP coordinates from parent dataset.\n")
+print('### Data lines for each het locus in parent : [chromosome_name, bp_coordinate, countA, countT, countG, countC]')
 
-# Process child dataset for matches to parent.
-with open(logName, "a") as myfile:
-	myfile.write("\t\t|\tScreening through child dataset for coordinates matching parental SNP coordinates.\n");
-data_C           = open(inputFile_C,"r");
-old_C_chrID      = 0;
-child_SNPs       = [];
-child_SNPs_small = [];
-for line_C in data_C:
-	if (len(line_C) > 0):
-		if (line_C[0] != "#"):
-			C_chrID,C_chrName,C_position,C_countA,C_countT,C_countG,C_countC = process_ChildLine(line_C)
-			if C_chrID != old_C_chrID:
-				with open(logName, "a") as myfile:
-					myfile.write("\t\t|\t\tchr = "+str(C_chrName)+"\n");
-			putative_SNP = [C_chrName,C_position];
-			if putative_SNP in parent_SNPs:
-				child_SNPs.append([C_chrName,C_position,C_countA,C_countT,C_countG,C_countC]);
-				child_SNPs_small.append([C_chrName,C_position]);
-			old_C_chrID = C_chrID;
-data_C.close()
+parent_SNPs = []
+parent_SNP_set = set()
+old_P_chrName = None
 
-# Output child lines from parent positions.
-with open(logName, "a") as myfile:
-	myfile.write("\t\t|\tOutputting lines from child dataset that match coordinates of parental SNP coordinates.\n");
-for SNP in parent_SNPs:
-	if SNP in child_SNPs_small:
-		SNP_data = child_SNPs[child_SNPs_small.index(SNP)];
-		print(SNP[0]+"\t"+SNP[1]+"\t"+SNP_data[2]+"\t"+SNP_data[3]+"\t"+SNP_data[4]+"\t"+SNP_data[5]);
-	else:
-		print(SNP[0]+"\t"+SNP[1]+"\t0\t0\t0\t0");
+with open(inputFile_trimmedP, "r") as data_P, open(logName, "a", buffering=65536) as log_fh:
+	for line_P in data_P:
+		if not line_P or line_P[0] == "#":
+			continue
+		parts = line_P.strip().split('\t')
+		if len(parts) < 2:
+			continue
+		P_chrName = parts[0]
+		if P_chrName not in valid_chrs:
+			continue
+		P_position = parts[1]
 
+		if P_chrName != old_P_chrName:
+			log_fh.write("\t\t|\t\tchr = " + P_chrName + "\n")
+			old_P_chrName = P_chrName
+
+		key = (P_chrName, P_position)
+		parent_SNPs.append(key)
+		parent_SNP_set.add(key)
+
+	# Process child dataset for matches to parent (O(1) set lookup per line).
+	log_fh.write("\t\t|\tScreening through child dataset for coordinates matching parental SNP coordinates.\n")
+	child_SNP_map = {}
+	old_C_chrName = None
+
+	with open(inputFile_C, "r") as data_C:
+		for line_C in data_C:
+			if not line_C or line_C[0] == "#":
+				continue
+			parts = line_C.strip().split('\t')
+			if len(parts) < 8:
+				continue
+			C_chrName = parts[0]
+			if C_chrName not in valid_chrs:
+				continue
+
+			if C_chrName != old_C_chrName:
+				log_fh.write("\t\t|\t\tchr = " + C_chrName + "\n")
+				old_C_chrName = C_chrName
+
+			key = (C_chrName, parts[1])
+			if key in parent_SNP_set:
+				# Store tab-joined counts [A, T, G, C] directly
+				child_SNP_map[key] = f"{parts[4]}\t{parts[5]}\t{parts[6]}\t{parts[7]}"
+
+	# Output child lines from parent positions (O(1) dict lookup + buffered stdout).
+	log_fh.write("\t\t|\tOutputting lines from child dataset that match coordinates of parental SNP coordinates.\n")
+
+out_lines = []
+for key in parent_SNPs:
+	counts_str = child_SNP_map.get(key, "0\t0\t0\t0")
+	out_lines.append(f"{key[0]}\t{key[1]}\t{counts_str}\n")
+	if len(out_lines) >= 10000:
+		sys.stdout.write("".join(out_lines))
+		out_lines.clear()
+
+if out_lines:
+	sys.stdout.write("".join(out_lines))
 
 #------------------------------------------------------------------------------------------------------------
 # End of main code block.
@@ -254,7 +342,7 @@ for SNP in parent_SNPs:
 print('### End of preprocessed parental SNP, child SNP data.')
 
 with open(logName, "a") as myfile:
-	myfile.write("\t\t|\tTime to process = " + str(time.process_time()-t0) + "\n")
+	myfile.write("\t\t|\tTime to process = " + str(time.process_time() - t0) + "\n")
 	myfile.write("\t\t*--------------------------------------------------------------------------------------*\n")
 	myfile.write("\t\t| End of 'scripts_seqModules/scripts_ddRADseq/putative_SNPs_from_parent_in_child.3.py' |\n")
 	myfile.write("\t\t*======================================================================================*\n")

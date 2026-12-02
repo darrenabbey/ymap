@@ -12,34 +12,34 @@
 ###	main_dir          = sys.argv[ 7]
 
 
-def process_ParentLine(entry_line):
-	global chrNums
-	global chrName
-	global chrCount
-	# Process 'putative_SNPs_v4.txt' file line.
-	# example lines:
-	#       chromosome                   coord   ref   A    T     G   C
-	#       Ca21chr1_C_albicans_SC5314   13988   T     1    12    0   0
-	#       Ca21chr1_C_albicans_SC5314   13993   A     12   0     0   1
-	#       Ca21chr1_C_albicans_SC5314   14003   T     1    412   0   0
-	#       Ca21chr1_C_albicans_SC5314   14004   T     1    413   0   0
-	parent_line = entry_line.strip()
-	parent_line = parent_line.split('\t')
-	P_chr_name  = parent_line[0]   # chr name of bp.          : Ca21chrR_C_albicans_SC5314
-	P_position  = parent_line[1]   # chr position of bp.      : 2286371
-	P_refBase   = parent_line[2]   # reference base at bp.    : T
-	P_countA    = parent_line[3]   # count of A.              : 100
-	P_countT    = parent_line[4]   # count of T.              : 0
-	P_countG    = parent_line[5]   # count of G.              : 0
-	P_countC    = parent_line[6]   # count of C.              : 1
-	# Determine chrID associated with chromosome name.
-	P_chr = 0
-	for x in range(0,chrCount):
-		if (chrNums[x] != 0):
-			if chrName[x] == P_chr_name:
-				P_chr = x+1
-	P_chrName = chrName[P_chr-1]
-	return P_chr,P_chrName,P_position,P_countA,P_countT,P_countG,P_countC
+#def process_ParentLine(entry_line):
+#	global chrNums
+#	global chrName
+#	global chrCount
+#	# Process 'putative_SNPs_v4.txt' file line.
+#	# example lines:
+#	#       chromosome                   coord   ref   A    T     G   C
+#	#       Ca21chr1_C_albicans_SC5314   13988   T     1    12    0   0
+#	#       Ca21chr1_C_albicans_SC5314   13993   A     12   0     0   1
+#	#       Ca21chr1_C_albicans_SC5314   14003   T     1    412   0   0
+#	#       Ca21chr1_C_albicans_SC5314   14004   T     1    413   0   0
+#	parent_line = entry_line.strip()
+#	parent_line = parent_line.split('\t')
+#	P_chr_name  = parent_line[0]   # chr name of bp.          : Ca21chrR_C_albicans_SC5314
+#	P_position  = parent_line[1]   # chr position of bp.      : 2286371
+#	P_refBase   = parent_line[2]   # reference base at bp.    : T
+#	P_countA    = parent_line[3]   # count of A.              : 100
+#	P_countT    = parent_line[4]   # count of T.              : 0
+#	P_countG    = parent_line[5]   # count of G.              : 0
+#	P_countC    = parent_line[6]   # count of C.              : 1
+#	# Determine chrID associated with chromosome name.
+#	P_chr = 0
+#	for x in range(0,chrCount):
+#		if (chrNums[x] != 0):
+#			if chrName[x] == P_chr_name:
+#				P_chr = x+1
+#	P_chrName = chrName[P_chr-1]
+#	return P_chr,P_chrName,P_position,P_countA,P_countT,P_countG,P_countC
 
 import string, sys, time
 
@@ -186,23 +186,49 @@ data_P = open(inputFile_P,"r")
 
 print('### Data lines for each het locus in parent : [chromosome_name, bp_coordinate, countA, countT, countG, countC]')
 
-# Process 'SNP_CNV_v1.txt' file for both parents, line by line... while checking for missing data.
-line_P = data_P.readline()
-error_endOfFile = False
-while (error_endOfFile == False):
-	P_chrID,P_chrName,P_position,P_countA,P_countT,P_countG,P_countC = process_ParentLine(line_P)
-	P_list = [int(float(P_countA)), int(float(P_countT)), int(float(P_countG)), int(float(P_countC))]
-	if (sum(P_list) == 0):
-		P_allelicRatio = 0
-	else:
-		P_allelicRatio = max(P_list)/float(sum(P_list))
-	if ((P_allelicRatio < 0.75) and (P_allelicRatio > 0.25) and (sum(P_list) > 20)):
-		print(P_chrName+"\t"+str(P_position)+"\t"+str(P_countA)+"\t"+str(P_countT)+"\t"+str(P_countG)+"\t"+str(P_countC))
-	error_endOfFile = False
-	line_P = data_P.readline()
-	if not line_P: # EOF 1
-		error_endOfFile = True
-		break
+
+#============================================================================================================
+# Output section, using caching to reduce file system calls.
+#------------------------------------------------------------------------------------------------------------
+
+# Build an O(1) set of valid nuclear chromosome names (fixes the chrNums == 0 wrap-around bug too)
+valid_chrs = {
+	chrName[x]
+	for x in range(chrCount)
+	if chrNums[x] != 0 and chrName[x]
+}
+
+out_lines = []
+
+for line_P in data_P:
+	parts = line_P.strip().split('\t')
+	if len(parts) < 7:
+		continue
+
+	P_chr_name = parts[0]
+	if P_chr_name not in valid_chrs:
+		continue
+
+	cA = int(float(parts[3]))
+	cT = int(float(parts[4]))
+	cG = int(float(parts[5]))
+	cC = int(float(parts[6]))
+
+	total = cA + cT + cG + cC
+	if total > 20:
+		max_count = max(cA, cT, cG, cC)
+		ratio = max_count / float(total)
+		if 0.25 < ratio < 0.75:
+			out_lines.append(
+				f"{P_chr_name}\t{parts[1]}\t{parts[3]}\t{parts[4]}\t{parts[5]}\t{parts[6]}\n"
+			)
+			if len(out_lines) >= 10000:
+				sys.stdout.write("".join(out_lines))
+				out_lines.clear()
+
+if out_lines:
+	sys.stdout.write("".join(out_lines))
+
 data_P.close()
 
 #------------------------------------------------------------------------------------------------------------
@@ -213,6 +239,42 @@ print('### End of preprocessed parental SNP, child SNP data.')
 
 with open(logName, "a") as myfile:
 	myfile.write("\t\t|\tTime to process = " + str(time.process_time()-t0) + "\n")
-	myfile.write("\t\t*---------------------------------------------------------------------------*\n");
-	myfile.write("\t\t| End of 'scripts_seqModules/scripts_ddRADseq/putative_SNPs_from_parent.py' |\n");
-	myfile.write("\t\t*===========================================================================*\n");
+	myfile.write("\t\t*---------------------------------------------------------------------------*\n")
+	myfile.write("\t\t| End of 'scripts_seqModules/scripts_ddRADseq/putative_SNPs_from_parent.py' |\n")
+	myfile.write("\t\t*===========================================================================*\n")
+
+
+
+
+
+
+## Process 'SNP_CNV_v1.txt' file for both parents, line by line... while checking for missing data.
+#line_P = data_P.readline()
+#error_endOfFile = False
+#while (error_endOfFile == False):
+#	P_chrID,P_chrName,P_position,P_countA,P_countT,P_countG,P_countC = process_ParentLine(line_P)
+#	P_list = [int(float(P_countA)), int(float(P_countT)), int(float(P_countG)), int(float(P_countC))]
+#	if (sum(P_list) == 0):
+#		P_allelicRatio = 0
+#	else:
+#		P_allelicRatio = max(P_list)/float(sum(P_list))
+#	if ((P_allelicRatio < 0.75) and (P_allelicRatio > 0.25) and (sum(P_list) > 20)):
+#		print(P_chrName+"\t"+str(P_position)+"\t"+str(P_countA)+"\t"+str(P_countT)+"\t"+str(P_countG)+"\t"+str(P_countC))
+#	error_endOfFile = False
+#	line_P = data_P.readline()
+#	if not line_P: # EOF 1
+#		error_endOfFile = True
+#		break
+#data_P.close()
+#
+##------------------------------------------------------------------------------------------------------------
+## End of main code block.
+##============================================================================================================
+#
+#print('### End of preprocessed parental SNP, child SNP data.')
+#
+#with open(logName, "a") as myfile:
+#	myfile.write("\t\t|\tTime to process = " + str(time.process_time()-t0) + "\n")
+#	myfile.write("\t\t*---------------------------------------------------------------------------*\n");
+#	myfile.write("\t\t| End of 'scripts_seqModules/scripts_ddRADseq/putative_SNPs_from_parent.py' |\n");
+#	myfile.write("\t\t*===========================================================================*\n");

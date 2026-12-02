@@ -507,44 +507,55 @@ print("### Data from each fragment: [chrNum, bpStart, bpEnd, Max, Ave, Length]")
 #============================================================================================================
 # Code section to output data per standard-bin fragment.
 #------------------------------------------------------------------------------------------------------------
+# Output a line for each fragment.
+#	fragments[fragment] = [chr_num,bp_start,bp_end,phasedData,unphasedData]
+#	0) chr_num
+#	1) bp_start
+#	2) bp_end
+#	3) phasedData list
+#	4) unphasedData list
+#------------------------------------------------------------------------------------------------------------
 with open(logName, "a") as myfile:
 	myfile.write("\n\t\t|\tOutputting LOH status counts of standard-bin fragmented genome.\n");
 
-# Print the dynamic tab-delimited file headers
-print('# chr_num\tbp_start\tbp_end\tphasedData\tunphasedData\tphasedCoordinate\tunphasedCoordinate\tphasedAllele\tunphasedAllele')
+## Print the dynamic tab-delimited file headers
+#print('# chr_num\tbp_start\tbp_end\tphasedData\tunphasedData\tphasedCoordinate\tunphasedCoordinate\tphasedAllele\tunphasedAllele')
+#
+## Clean iteration through every element row in your matrix to avoid off-by-one missing end rows
+#for frag in fragments:
+#	chrNum_string  = str(frag[0]);
+#	bpStart_string = str(frag[1]);
+#	bpEnd_string   = str(frag[2]);
+#
+#	# Strip trailing commas safely and append closing parenthesis
+#	phasedData_string   = frag[3].rstrip(',') + ")";
+#	unphasedData_string = frag[4].rstrip(',') + ")";
+#
+#	phasedCoordinate_string   = frag[5].rstrip(',') + ")";
+#	unphasedCoordinate_string = frag[6].rstrip(',') + ")";
+#
+#	phasedAllele_string   = frag[7].rstrip(',') + ")";
+#	unphasedAllele_string = frag[8].rstrip(',') + ")";
+#
+#	# Print the finalized tab-delimited record row string
+#	print(
+#		f"{chrNum_string}\t{bpStart_string}\t{bpEnd_string}\t"
+#		f"{phasedData_string}\t{unphasedData_string}\t"
+#		f"{phasedCoordinate_string}\t{unphasedCoordinate_string}\t"
+#		f"{phasedAllele_string}\t{unphasedAllele_string}"
+#	);
 
-# Clean iteration through every element row in your matrix to avoid off-by-one missing end rows
+out_lines = [
+	'# chr_num\tbp_start\tbp_end\tphasedData\tunphasedData\tphasedCoordinate\tunphasedCoordinate\tphasedAllele\tunphasedAllele\n'
+]
 for frag in fragments:
-	# Output a line for each fragment.
-	#     fragments[fragment] = [chr_num,bp_start,bp_end,phasedData,unphasedData]
-	#     0) chr_num
-	#     1) bp_start
-	#     2) bp_end
-	#     3) phasedData list
-	#     4) unphasedData list
-
-	# 0) chr_num, 1) bp_start, 2) bp_end
-	chrNum_string  = str(frag[0]);
-	bpStart_string = str(frag[1]);
-	bpEnd_string   = str(frag[2]);
-
-	# Strip trailing commas safely and append closing parenthesis
-	phasedData_string   = frag[3].rstrip(',') + ")";
-	unphasedData_string = frag[4].rstrip(',') + ")";
-
-	phasedCoordinate_string   = frag[5].rstrip(',') + ")";
-	unphasedCoordinate_string = frag[6].rstrip(',') + ")";
-
-	phasedAllele_string   = frag[7].rstrip(',') + ")";
-	unphasedAllele_string = frag[8].rstrip(',') + ")";
-
-	# Print the finalized tab-delimited record row string
-	print(
-		f"{chrNum_string}\t{bpStart_string}\t{bpEnd_string}\t"
-		f"{phasedData_string}\t{unphasedData_string}\t"
-		f"{phasedCoordinate_string}\t{unphasedCoordinate_string}\t"
-		f"{phasedAllele_string}\t{unphasedAllele_string}"
-	);
+	out_lines.append(
+		f"{frag[0]}\t{frag[1]}\t{frag[2]}\t"
+		f"{frag[3].rstrip(',')})\t{frag[4].rstrip(',')})\t"
+		f"{frag[5].rstrip(',')})\t{frag[6].rstrip(',')})\t"
+		f"{frag[7].rstrip(',')})\t{frag[8].rstrip(',')})\n"
+	)
+sys.stdout.write("".join(out_lines))
 #------------------------------------------------------------------------------------------------------------
 # End of code section to output information about fragments.
 #============================================================================================================
@@ -553,6 +564,7 @@ print("### ", time.process_time() - t1, "seconds to output basic stats of each f
 print("### ", time.process_time() - t0, "seconds to complete processing of fragment definitions.");
 
 with open(logName, "a") as myfile:
+	myfile.write("\n\t\t|\tOutputting LOH status counts of standard-bin fragmented genome.\n");
 	myfile.write("\t\t|\tTime to process = " + str(time.process_time()-t0) +"\n");
 	myfile.write("\t\t*-----------------------------------------------------------------------------------------*\n");
 	myfile.write("\t\t| 'scripts_seqModules/scripts_WGseq/dataset_process_for_SNP_analysis.WGseq.py' completed. |\n");

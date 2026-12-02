@@ -110,80 +110,152 @@ with open(sys.argv[2], 'r') as gene_fh:
 
 
 # ==============================================================================
-# --- PASS 3: Process the CNV file streaming line by line ---
+# --- PASS 3 precompute.
 # ==============================================================================
+from bisect import bisect_right
+
+# Precompute combined_attr once per gene and index starts for fast bisect lookups
+chrom_starts = {}
+for chrom, gene_list in genes_by_chrom.items():
+	gene_list.sort(key=lambda g: (g['start'], g['end']))
+	for gene in gene_list:
+		combined_attr = gene['raw_attr']
+		if gene['cds_notes']:
+			unique_notes = "|".join(sorted(set(gene['cds_notes'])))
+			combined_attr += f";Note={unique_notes}"
+		gene['combined_attr'] = combined_attr
+	chrom_starts[chrom] = [g['start'] for g in gene_list]
+
+
+## ==============================================================================
+## --- PASS 3: Process the CNV file streaming line by line ---
+## ==============================================================================
+#with open(sys.argv[1], 'r') as cnv_fh:
+#	for i in cnv_fh:      # process CNV file, line by line.
+#		cleaned_line = i.strip();
+#		if not cleaned_line or cleaned_line.startswith("#"):
+#			sys.stdout.write(i);
+#			continue;
+#
+#		line = cleaned_line.split("\t");
+#
+#		# Safeguard against malformed lines missing fields.
+#		if len(line) < 9:
+#			sys.stdout.write(i);
+#			continue;
+#
+#		seqid           = line[0];
+#		source          = line[1];
+#		type            = line[2];
+#		start           = line[3];
+#		end             = line[4];
+#		score           = line[5];
+#		strand          = line[6];
+#		phase           = line[7];
+#		attributes      = line[8];
+#
+#		if attributes == '.':
+#			sys.stdout.write(i);
+#			continue;
+#
+#		# Convert coordinates to numbers for overlapping math.
+#		cnv_start = int(start);
+#		cnv_end   = int(end);
+#
+#		# Find matching overlapping gene annotations.
+#		overlapping_targets = [];
+#
+#		if seqid in genes_by_chrom:
+#			for gene in genes_by_chrom[seqid]:
+#				# Check if the CNV window overlaps with the Gene window.
+#				if cnv_start <= gene['end'] and cnv_end >= gene['start']:
+#					overlapping_targets.append(gene)
+#
+#		# Process overlap results.
+#		if overlapping_targets:
+#			# Create a list of combined attribute strings to filter duplicates safely.
+#			unique_combined_attrs = [];
+#			for gene in overlapping_targets:
+#				combined_attr = gene['raw_attr'];
+#				if gene['cds_notes']:
+#					unique_notes = "|".join(sorted(list(set(gene['cds_notes']))));
+#					combined_attr += f";Note={unique_notes}";
+#				unique_combined_attrs.append(combined_attr);
+#
+#			# De-duplicate entries if multi-feature artifacts overlap the same position
+#			unique_combined_attrs = sorted(list(set(unique_combined_attrs)));
+#
+#			# Append a counter to each label item based on loop execution index.
+#			numbered_labels = [];
+#			for index, attr_str in enumerate(unique_combined_attrs, start=1):
+#				# Pass the raw structural string to the extractor function with the loop index
+#				label = extract_label(attr_str, index=index);
+#
+#				# If tags exist, append them. If it returned a period, append with index: ._1
+#				if label == ".":
+#					numbered_labels.append(f"._{index}");
+#				else:
+#					numbered_labels.append(label);
+#
+#			matched_genes = " ".join(numbered_labels);
+#
+#			# Print out the updated lines to standard output
+#			print(f"{seqid}\t{source}\t{type}\t{start}\t{end}\t{score}\t{strand}\t{phase}\t{matched_genes}");
+#		else:
+#			# If no overlap is found, output the line unmodified to stdout.
+#			sys.stdout.write(i);
+
+
+# ==============================================================================
+# --- PASS 3: Process the CNV file with buffered output ---
+# ==============================================================================
+out_lines = []
+
 with open(sys.argv[1], 'r') as cnv_fh:
-	for i in cnv_fh:      # process CNV file, line by line.
-		cleaned_line = i.strip();
+	for i in cnv_fh:
+		cleaned_line = i.strip()
 		if not cleaned_line or cleaned_line.startswith("#"):
-			sys.stdout.write(i);
-			continue;
+			out_lines.append(i)
+			continue
 
-		line = cleaned_line.split("\t");
-
-		# Safeguard against malformed lines missing fields.
+		line = cleaned_line.split("\t")
 		if len(line) < 9:
-			sys.stdout.write(i);
-			continue;
+			out_lines.append(i)
+			continue
 
-		seqid           = line[0];
-		source          = line[1];
-		type            = line[2];
-		start           = line[3];
-		end             = line[4];
-		score           = line[5];
-		strand          = line[6];
-		phase           = line[7];
-		attributes      = line[8];
+		seqid, source, ftype, start, end, score, strand, phase, attributes = line[:9]
 
-		if attributes == '.':
-			sys.stdout.write(i);
-			continue;
+		if attributes == '.' or seqid not in genes_by_chrom:
+			out_lines.append(i)
+			continue
 
-		# Convert coordinates to numbers for overlapping math.
-		cnv_start = int(start);
-		cnv_end   = int(end);
+		cnv_start = int(start)
+		cnv_end   = int(end)
 
-		# Find matching overlapping gene annotations.
-		overlapping_targets = [];
+		# Only inspect genes that start at or before cnv_end
+		gene_list = genes_by_chrom[seqid]
+		right_idx = bisect_right(chrom_starts[seqid], cnv_end)
+		overlapping_attrs = {
+			gene['combined_attr']
+			for gene in gene_list[:right_idx]
+			if gene['end'] >= cnv_start
+		}
 
-		if seqid in genes_by_chrom:
-			for gene in genes_by_chrom[seqid]:
-				# Check if the CNV window overlaps with the Gene window.
-				if cnv_start <= gene['end'] and cnv_end >= gene['start']:
-					overlapping_targets.append(gene)
+		if overlapping_attrs:
+			numbered_labels = []
+			for index, attr_str in enumerate(sorted(overlapping_attrs), start=1):
+				label = extract_label(attr_str, index=index)
+				numbered_labels.append(f"._{index}" if label == "." else label)
 
-		# Process overlap results.
-		if overlapping_targets:
-			# Create a list of combined attribute strings to filter duplicates safely.
-			unique_combined_attrs = [];
-			for gene in overlapping_targets:
-				combined_attr = gene['raw_attr'];
-				if gene['cds_notes']:
-					unique_notes = "|".join(sorted(list(set(gene['cds_notes']))));
-					combined_attr += f";Note={unique_notes}";
-				unique_combined_attrs.append(combined_attr);
-
-
-			# De-duplicate entries if multi-feature artifacts overlap the same position
-			unique_combined_attrs = sorted(list(set(unique_combined_attrs)));
-
-			# Append a counter to each label item based on loop execution index.
-			numbered_labels = [];
-			for index, attr_str in enumerate(unique_combined_attrs, start=1):
-				# Pass the raw structural string to the extractor function with the loop index
-				label = extract_label(attr_str, index=index);
-
-				# If tags exist, append them. If it returned a period, append with index: ._1
-				if label == ".":
-					numbered_labels.append(f"._{index}");
-				else:
-					numbered_labels.append(label);
-
-			matched_genes = " ".join(numbered_labels);
-
-			# Print out the updated lines to standard output
-			print(f"{seqid}\t{source}\t{type}\t{start}\t{end}\t{score}\t{strand}\t{phase}\t{matched_genes}");
+			matched_genes = " ".join(numbered_labels)
+			out_lines.append(f"{seqid}\t{source}\t{ftype}\t{start}\t{end}\t{score}\t{strand}\t{phase}\t{matched_genes}\n")
 		else:
-			# If no overlap is found, output the line unmodified to stdout.
-			sys.stdout.write(i);
+			out_lines.append(i)
+
+                # Flush in 10,000-line chunks to keep memory flat and disk writes fast
+		if len(out_lines) >= 10000:
+			sys.stdout.write("".join(out_lines))
+			out_lines.clear()
+
+if out_lines:
+	sys.stdout.write("".join(out_lines))
