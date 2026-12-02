@@ -60,7 +60,7 @@ function [p1_a,p1_b,p1_c, p2_a,p2_b,p2_c, Rsquared] = fit_Gaussian_model_monosom
 	%----------------------------------------------------------------------
 	% show fitting result.
 	if (makeFitFigures)
-		fig = figure(123);
+		fig = figure('Visible', 'off');
 		plot(data,'o' , 'color',[0.50 0.50 1.00]);
 		hold on;
 		title(['SNP Gaussian model monosomy; ' descriptionString]);

@@ -87,7 +87,7 @@ function [p1_a,p1_b,p1_c, p2_a,p2_b,p2_c, p3_a,p3_b,p3_c, skew_factor] = fit_Gau
 
 	%----------------------------------------------------------------------
 	% show fitting result.
-	fig = figure(123);
+	fig = figure('Visible', 'off');
 	plot(data,'x-','color',[0.75 0.75 1]);
 	hold on;
 	title('disomy initial');

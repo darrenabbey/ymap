@@ -70,7 +70,7 @@ function [p1_a,p1_b,p1_c, p2_a,p2_b,p2_c, p3_a,p3_b,p3_c, p4_a,p4_b,p4_c, p5_a,p
 	%----------------------------------------------------------------------
 	% show fitting result.
 	if (makeFitFigures)
-		fig = figure(123);
+		fig = figure('Visible', 'off');
 		plot(data,'o' , 'color',[0.50 0.50 1.00]);
 		hold on;
 		title(['SNP Gaussian model tetrasomy; ' descriptionString]);

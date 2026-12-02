@@ -77,7 +77,7 @@ function [G1_a, G1_b, G1_c, Rsquared] = fit_Gaussian_model2(workingDir, data, lo
 	%----------------------------------------------------------------------
 	% show fitting result.
 	if (makeFitFigures)
-		fig = figure(123);
+		fig = figure('Visible', 'off');
 		plot(data,'o' , 'color',[0.50 0.50 1.00]);
 		hold on;
 		title(['CNV Gaussian model; ' descriptionString]);
