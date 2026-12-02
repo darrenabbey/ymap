@@ -65,9 +65,23 @@
 				$queuedUpdates  = (int)$queue_status_update;
 				$totalQueueMins = ($queuedUpdates * $estUpdateMin) + ($queuedNew * $estInstallMin);
 				$waitHours      = $totalQueueMins / 60 / $parallel;
-				$waitStr        = ($waitHours < 1.0)
-					? max(1, (int)round($totalQueueMins / $parallel))." minutes"
-					: number_format($waitHours, 1)." hours";
+
+				if ($waitHours < 1.0) {
+					$waitMins = max(1, (int)round($totalQueueMins / $parallel));
+					$waitStr  = $waitMins . ($waitMins === 1 ? " minute" : " minutes");
+				} elseif ($waitHours < 24.0) {
+					$waitStr  = number_format($waitHours, 1) . " hours";
+				} else {
+					$waitDays = $waitHours / 24.0;
+					$waitStr  = number_format($waitDays, 1) . " days";
+				}
+
+				// Time estimates before recent speed improvements:
+				//	New:	~91 min
+				//	Update:	~40 min
+				// Time estimates after recent speed improvements:
+				//	New:	
+				//	Update:	
 
 				// Output queue status text.
 				echo "<b>There " . $verb . " currently " . $queueDesc . " in the queue (" . $workerStr . ").</b><br>"
