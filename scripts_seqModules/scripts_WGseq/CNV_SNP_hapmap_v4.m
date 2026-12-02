@@ -454,7 +454,7 @@ source('../createAlleleRatiosTrack.m');
 
 
 [largestchrom, full_data_threshold, SNPs_count, SNPs_to_fullData_ratio, phased_plot, phased_plot2, unphased_plot, unphased_plot2] = ...
-	calculate_SNP_bin_intensities(genomeDir, chrom_width, bases_per_bin_SNP, chrom_in_use, chroms, per_chrom_SNPindex, bin_start, bin_end, chrom_SNPdata);
+	calculate_SNP_bin_intensities(genomeDir, chrom_width, bases_per_bin_SNP, chrom_in_use, chroms, per_chrom_SNPindex, fragment_starts, fragment_ends, chrom_SNPdata);
 
 
 %% =========================================================================================
