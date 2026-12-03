@@ -101,7 +101,8 @@ foreach (scandir($groupDir) as $entry) {
 
         // 4. Register with YMAP queue system
         queue_reinit($user, $project, "", "", "admin_update_group.php");
-        log_stuff($user, $project, "", "", "", "project:ADMIN_GROUP_UPDATE initiated.");
+	$salt_string = get_salt($user,$project,'','');
+        log_stuff($user, $project, "", "", $salt_string, "project:ADMIN_GROUP_UPDATE initiated.");
 
         $queued[] = $project;
 }

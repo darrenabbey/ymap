@@ -568,8 +568,8 @@
 					//$conclusion_script = "scripts_seqModules/scripts_WGseq/project.WGseq.update_1.php";
 					break;
 			}
-
-			log_stuff($user,$project,"","","","project:UPDATE initiated.");
+			$salt_string = get_salt($user,$project,'','');
+			log_stuff($user,$project,"","",$salt_string,"project:UPDATE initiated.");
 			fwrite($logOutput, "Update task added to the processing queue.\n");
 			// Move to user directory
 			chdir("users/".$user);
