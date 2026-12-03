@@ -262,36 +262,36 @@ end;
 %%========================================================================
 % DIAGNOSTIC; Verify raw_data parsed from preprocessed_SNPs.txt
 %-------------------------------------------------------------------------
-fprintf('\n[CNV_LOH_check.m : DEBUG-1] preprocessed_SNPs = %d | SNPlines_analyzed = %d\n', ...
-        preprocessed_SNPs, SNPlines_analyzed);
-
-for d_chr = unique(chroms(:))'
-        chr_rows  = find(chroms == d_chr);
-        first_row = chr_rows(1);
-        last_row  = chr_rows(end);
-
-        fprintf('[DEBUG-1] chr_num = %d | row count = %d | rows %d..%d\n', ...
-                d_chr, length(chr_rows), first_row, last_row);
-
-        % Print the first 10 rows for this chromosome to check column alignment & per-chrom index
-        max_rows = min(10, length(chr_rows));
-        for local_idx = 1:max_rows
-                r = chr_rows(local_idx);
-
-                p_preview = phased_ratio_data_string{r};
-                if length(p_preview) > 35
-                        p_preview = [p_preview(1:35) '...'];
-                end;
-                c_preview = phased_coordinates_string{r};
-                if length(c_preview) > 35
-                        c_preview = [c_preview(1:35) '...'];
-                end;
-
-                fprintf('\tGlobalRow %4d | LocalBin %3d | per_chrom_SNPindex=%3d | bp=%d..%d | phasedData=%s | phasedCoords=%s\n', ...
-                        r, local_idx, per_chrom_SNPindex(r), fragment_starts(r), fragment_ends(r), p_preview, c_preview);
-        end;
-end;
-fprintf('[CNV_LOH_check.m : DEBUG-1] ====================================================\n\n');
+%fprintf('\n[CNV_LOH_check.m : DEBUG-1] preprocessed_SNPs = %d | SNPlines_analyzed = %d\n', ...
+%	preprocessed_SNPs, SNPlines_analyzed);
+%
+%for d_chr = unique(chroms(:))'
+%	chr_rows  = find(chroms == d_chr);
+%	first_row = chr_rows(1);
+%	last_row  = chr_rows(end);
+%
+%	fprintf('[DEBUG-1] chr_num = %d | row count = %d | rows %d..%d\n', ...
+%		d_chr, length(chr_rows), first_row, last_row);
+%
+%	% Print the first 10 rows for this chromosome to check column alignment & per-chrom index
+%	max_rows = min(10, length(chr_rows));
+%	for local_idx = 1:max_rows
+%		r = chr_rows(local_idx);
+%
+%		p_preview = phased_ratio_data_string{r};
+%		if length(p_preview) > 35
+%			p_preview = [p_preview(1:35) '...'];
+%		end;
+%		c_preview = phased_coordinates_string{r};
+%		if length(c_preview) > 35
+%			c_preview = [c_preview(1:35) '...'];
+%		end;
+%
+%		fprintf('\tGlobalRow %4d | LocalBin %3d | per_chrom_SNPindex=%3d | bp=%d..%d | phasedData=%s | phasedCoords=%s\n', ...
+%			r, local_idx, per_chrom_SNPindex(r), fragment_starts(r), fragment_ends(r), p_preview, c_preview);
+%	end;
+%end;
+%fprintf('[CNV_LOH_check.m : DEBUG-1] ====================================================\n\n');
 
 
 
@@ -589,47 +589,47 @@ while (chromCopyNum_changed == true)
 %%========================================================================
 % DIAGNOSTIC: Log first 10 SNP bins for each active chromosome.
 %-------------------------------------------------------------------------
-fprintf('\n[CNV_LOH_check.m : DEBUG-2] === Logging First 10 SNP Bins Per Chromosome ===\n');
-for d_chrom = 1:length(chrom_in_use)
-        if (chrom_in_use(d_chrom) == 1)
-                fprintf('[DEBUG-2] Chromosome %d (%s) - total allocated bins: %d\n', ...
-                        d_chrom, chrom_name{d_chrom}, length(chrom_SNPdata{d_chrom, 1}));
-
-                max_check = min(10, length(chrom_SNPdata{d_chrom, 1}));
-                for d_bin = 1:max_check
-                        p_ratios = chrom_SNPdata{d_chrom, 1}{d_bin};
-                        u_ratios = chrom_SNPdata{d_chrom, 2}{d_bin};
-                        p_coords = chrom_SNPdata{d_chrom, 3}{d_bin};
-
-                        % Format coordinates & ratios safely whether empty or non-empty
-                        if isempty(p_coords)
-                                coord_str = 'none';
-                        else
-                                coord_str = num2str(p_coords(1:min(3, end)));
-                        end;
-
-                        if isempty(p_ratios)
-                                ratio_str = 'none';
-                        else
-                                ratio_str = num2str(p_ratios(1:min(3, end)), '%.3f ');
-                        end;
-
-                        % Also log averaged RGB colors if chrom_SNPdata_colorsC is already populated
-                        if exist('chrom_SNPdata_colorsC', 'var') && length(chrom_SNPdata_colorsC{d_chrom, 1}) >= d_bin
-                                rgb_str = sprintf('[%.2f, %.2f, %.2f]', ...
-                                        chrom_SNPdata_colorsC{d_chrom, 1}(d_bin), ...
-                                        chrom_SNPdata_colorsC{d_chrom, 2}(d_bin), ...
-                                        chrom_SNPdata_colorsC{d_chrom, 3}(d_bin));
-                        else
-                                rgb_str = 'N/A';
-                        end;
-
-                        fprintf('\tBin %2d | phasedCount=%2d | unphasedCount=%2d | firstCoords=[%s] | firstRatios=[%s] | RGB=%s\n', ...
-                                d_bin, length(p_ratios), length(u_ratios), coord_str, ratio_str, rgb_str);
-                end;
-        end;
-end;
-fprintf('[CNV_LOH_check.m : DEBUG-2] ====================================================\n\n');
+%fprintf('\n[CNV_LOH_check.m : DEBUG-2] === Logging First 10 SNP Bins Per Chromosome ===\n');
+%for d_chrom = 1:length(chrom_in_use)
+%	if (chrom_in_use(d_chrom) == 1)
+%		fprintf('[DEBUG-2] Chromosome %d (%s) - total allocated bins: %d\n', ...
+%			d_chrom, chrom_name{d_chrom}, length(chrom_SNPdata{d_chrom, 1}));
+%
+%		max_check = min(10, length(chrom_SNPdata{d_chrom, 1}));
+%		for d_bin = 1:max_check
+%			p_ratios = chrom_SNPdata{d_chrom, 1}{d_bin};
+%			u_ratios = chrom_SNPdata{d_chrom, 2}{d_bin};
+%			p_coords = chrom_SNPdata{d_chrom, 3}{d_bin};
+%
+%			% Format coordinates & ratios safely whether empty or non-empty
+%			if isempty(p_coords)
+%				coord_str = 'none';
+%			else
+%				coord_str = num2str(p_coords(1:min(3, end)));
+%			end;
+%
+%			if isempty(p_ratios)
+%				ratio_str = 'none';
+%			else
+%				ratio_str = num2str(p_ratios(1:min(3, end)), '%.3f ');
+%			end;
+%
+%			% Also log averaged RGB colors if chrom_SNPdata_colorsC is already populated
+%			if exist('chrom_SNPdata_colorsC', 'var') && length(chrom_SNPdata_colorsC{d_chrom, 1}) >= d_bin
+%				rgb_str = sprintf('[%.2f, %.2f, %.2f]', ...
+%					chrom_SNPdata_colorsC{d_chrom, 1}(d_bin), ...
+%					chrom_SNPdata_colorsC{d_chrom, 2}(d_bin), ...
+%					chrom_SNPdata_colorsC{d_chrom, 3}(d_bin));
+%			else
+%				rgb_str = 'N/A';
+%			end;
+%
+%			fprintf('\tBin %2d | phasedCount=%2d | unphasedCount=%2d | firstCoords=[%s] | firstRatios=[%s] | RGB=%s\n', ...
+%				d_bin, length(p_ratios), length(u_ratios), coord_str, ratio_str, rgb_str);
+%		end;
+%	end;
+%end;
+%fprintf('[CNV_LOH_check.m : DEBUG-2] ====================================================\n\n');
 
 	%%========================================================================================
 	fprintf('\n\n### Calculate allelic ratio cutoffs using Gaussian fitting.\n');
