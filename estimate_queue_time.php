@@ -16,12 +16,12 @@ function getDynamicQueueTimeEstimates($base_dir, $target_samples = 20) {
 	rsort($logFiles, SORT_STRING);
 
 	$completedEnds    = []; // jobId => end_ts
-	$startedRuns      = []; // user:project => duration_min
+	$startedRuns      = []; // jobId => duration_min (strictly project started. -> completed.)
 	$installDurations = []; // minutes
 	$updateDurations  = []; // minutes
 
-	// Matches both bracketed daemon lines (with optional 16-hex jobId) and unbracketed web UI lines
-	$pattern = '/^(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})\s+-\s+IP:\S+\s+-\s+SessionID:\S+\s+-\s+user:(\S+)\s+-\s+project:(\S+)\s+-\s+(?:([0-9a-f]{16})\s+-\s+)?"([^"]+)"/';
+	// Matches lines containing a 16-character hex jobId
+	$pattern = '/^(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})\s+-\s+IP:\S+\s+-\s+SessionID:\S+\s+-\s+user:(\S+)\s+-\s+project:(\S+)\s+-\s+([0-9a-f]{16})\s+-\s+"([^"]+)"/';
 
 	foreach ($logFiles as $logPath) {
 		if (count($installDurations) >= $target_samples && count($updateDurations) >= $target_samples) {
@@ -34,31 +34,29 @@ function getDynamicQueueTimeEstimates($base_dir, $target_samples = 20) {
 		for ($i = count($lines) - 1; $i >= 0; $i--) {
 			if (!preg_match($pattern, trim($lines[$i]), $m)) continue;
 
-			$ts         = strtotime($m[1]);
-			$projectKey = $m[2] . ':' . $m[3]; // user:project
-			$jobId      = $m[4];               // 16-hex ID or ''
-			$message    = $m[5];
+			$ts      = strtotime($m[1]);
+			$jobId   = $m[4];
+			$message = $m[5];
 			if ($ts === false) continue;
 
-			if ($jobId !== '' && str_contains($message, 'completed.')) {
+			if (str_contains($message, 'completed.')) {
 				$completedEnds[$jobId] = $ts;
-			} elseif ($jobId !== '' && str_contains($message, 'project started.') && isset($completedEnds[$jobId])) {
+			} elseif (str_contains($message, 'project started.') && isset($completedEnds[$jobId])) {
 				$durationMin = ($completedEnds[$jobId] - $ts) / 60.0;
 				unset($completedEnds[$jobId]);
 
 				if ($durationMin >= 0.08 && $durationMin <= 1440) {
-					// Hold by user:project until its matching "initiated." line is found
-					$startedRuns[$projectKey] = $durationMin;
+					$startedRuns[$jobId] = $durationMin;
 				}
-			} elseif (str_contains($message, 'initiated.') && isset($startedRuns[$projectKey])) {
-				$durationMin = $startedRuns[$projectKey];
-				unset($startedRuns[$projectKey]);
+			} elseif (str_starts_with($message, 'project:') && str_contains($message, 'initiated.') && isset($startedRuns[$jobId])) {
+				$durationMin = $startedRuns[$jobId];
+				unset($startedRuns[$jobId]);
 
 				if (stripos($message, 'UPDATE') !== false) {
 					if (count($updateDurations) < $target_samples) {
 						$updateDurations[] = $durationMin;
 					}
-				} else {
+				} elseif (stripos($message, 'INSTALL') !== false) {
 					if (count($installDurations) < $target_samples) {
 						$installDurations[] = $durationMin;
 					}
@@ -71,7 +69,7 @@ function getDynamicQueueTimeEstimates($base_dir, $target_samples = 20) {
 		}
 	}
 
-	// Any remaining $startedRuns had no matching "initiated." line—discard them completely.
+	// Any remaining $startedRuns had no matching project: UPDATE/INSTALL initiated. line—discard them.
 
 	$calcMedian = function(array $vals) {
 		if (empty($vals)) return null;
@@ -101,3 +99,4 @@ function getDynamicQueueTimeEstimates($base_dir, $target_samples = 20) {
 
 	return $result;
 }
+
