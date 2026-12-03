@@ -1,5 +1,5 @@
 <?php
-function getDynamicQueueTimeEstimates($base_dir, $fallback_minutes = 15, $target_samples = 20) {
+function getDynamicQueueTimeEstimates($base_dir, $target_samples = 20) {
 	$base_dir  = rtrim($base_dir, '/');
 	$logDir    = $base_dir . '/logs';
 	$cacheFile = $base_dir . '/queue/runtime_estimate_cache.json';
@@ -7,7 +7,7 @@ function getDynamicQueueTimeEstimates($base_dir, $fallback_minutes = 15, $target
 
 	if (is_file($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTtl) {
 		$cached = json_decode(@file_get_contents($cacheFile), true);
-		if (is_array($cached) && isset($cached['install_min'], $cached['update_min'])) {
+		if (is_array($cached) && array_key_exists('install_min', $cached) && array_key_exists('update_min', $cached)) {
 			return $cached;
 		}
 	}
@@ -16,7 +16,7 @@ function getDynamicQueueTimeEstimates($base_dir, $fallback_minutes = 15, $target
 	rsort($logFiles, SORT_STRING);
 
 	$completedEnds    = []; // jobId => end_ts
-	$startedRuns      = []; // user:project => ['duration' => float, 'is_update' => bool]
+	$startedRuns      = []; // user:project => duration_min
 	$installDurations = []; // minutes
 	$updateDurations  = []; // minutes
 
@@ -41,48 +41,37 @@ function getDynamicQueueTimeEstimates($base_dir, $fallback_minutes = 15, $target
 			if ($ts === false) continue;
 
 			if ($jobId !== '' && str_contains($message, 'completed.')) {
-				$completedEnds[$jobId] = [
-					'ts'        => $ts,
-					'is_update' => (stripos($message, 'update') !== false)
-				];
+				$completedEnds[$jobId] = $ts;
 			} elseif ($jobId !== '' && str_contains($message, 'project started.') && isset($completedEnds[$jobId])) {
-				$endInfo     = $completedEnds[$jobId];
-				$durationMin = ($endInfo['ts'] - $ts) / 60.0;
+				$durationMin = ($completedEnds[$jobId] - $ts) / 60.0;
 				unset($completedEnds[$jobId]);
 
 				if ($durationMin >= 0.08 && $durationMin <= 1440) {
-					// Hold by user:project until we walk backward to its "initiated." line
-					$startedRuns[$projectKey] = [
-						'duration'  => $durationMin,
-						'is_update' => $endInfo['is_update'] || (stripos($message, 'update') !== false)
-					];
+					// Hold by user:project until its matching "initiated." line is found
+					$startedRuns[$projectKey] = $durationMin;
 				}
 			} elseif (str_contains($message, 'initiated.') && isset($startedRuns[$projectKey])) {
-				$run      = $startedRuns[$projectKey];
-				$isUpdate = $run['is_update'] || (stripos($message, 'UPDATE') !== false);
+				$durationMin = $startedRuns[$projectKey];
 				unset($startedRuns[$projectKey]);
 
-				if ($isUpdate && count($updateDurations) < $target_samples) {
-					$updateDurations[] = $run['duration'];
-				} elseif (!$isUpdate && count($installDurations) < $target_samples) {
-					$installDurations[] = $run['duration'];
+				if (stripos($message, 'UPDATE') !== false) {
+					if (count($updateDurations) < $target_samples) {
+						$updateDurations[] = $durationMin;
+					}
+				} else {
+					if (count($installDurations) < $target_samples) {
+						$installDurations[] = $durationMin;
+					}
 				}
+			}
 
-				if (count($installDurations) >= $target_samples && count($updateDurations) >= $target_samples) {
-					break;
-				}
+			if (count($installDurations) >= $target_samples && count($updateDurations) >= $target_samples) {
+				break;
 			}
 		}
 	}
 
-	// Flush any runs whose "initiated." line was in an older rotated log file
-	foreach ($startedRuns as $run) {
-		if ($run['is_update'] && count($updateDurations) < $target_samples) {
-			$updateDurations[] = $run['duration'];
-		} elseif (!$run['is_update'] && count($installDurations) < $target_samples) {
-			$installDurations[] = $run['duration'];
-		}
-	}
+	// Any remaining $startedRuns had no matching "initiated." line—discard them completely.
 
 	$calcMedian = function(array $vals) {
 		if (empty($vals)) return null;
