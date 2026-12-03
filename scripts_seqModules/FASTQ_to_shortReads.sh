@@ -1,71 +1,55 @@
 #!/bin/sh
 set -e
 
-# If no data file option is given, describe script purpose and input.
-if [ -z $1 ]
-then
-	echo;
-	echo "# Command syntax is : 'sh FASTQ_to_Illumina [FASTQ seq file]'";
-	echo "# ";
-	echo "#        [FASTQ seq file] : Genome sequence file in FASTQ format.";
-	echo "# ";
-	echo "# This script will take a file containing single-line long-read FASTQ entries and fragment";
-	echo "# them into many entries at 300bp long per entry, repeated at every offset to try";
-	echo "# and generate simulated Illumina reads for input into YMAP for homolog identification.";
-	echo "#";
-	echo "# Output is 'output.fastq' in the calling directory. Headers in FASTQ file do not reflect headers in original FASTQ,";
-	echo "# but are unique as needed for alignment purposes.";
-	echo "#";
-	echo;
-	exit 1;
-else
-# Absolute path this script is in.
-BASEPATH=$(readlink -f "$0");
-BASEDIR=$(dirname $BASEPATH);
-#echo "Script found in: ${BASEDIR}"
-
-# Absolute path the script is called from.
-CALLDIR=${PWD}
-#echo "Script executed from: ${CALLDIR}"
-
-# Make temp dir.
-tempdir=$2;
-mkdir $tempdir;
-#========================
-
-	###
-	### This retains quality scores, rather than making up arbitrary scores.
-	###
-
-	finalName="output.fastq";
-
-	# Grab sequence lines | break into 300 bp fragments | erase blank lines.
-	sed -n '2~4p' < $1 | perl -p -e 's/.{'300'}/$&\n/g' | grep -v '^\s*$' > $tempdir/temp2.text &
-	# Grab quality lines | break into 300 bp fragments | erase blank lines.
-	sed -n '4~4p' < $1 | perl -p -e 's/.{'300'}/$&\n/g' | grep -v '^\s*$' > $tempdir/temp4.text &
-
-	wait;
-
-	# Remove very short lines:
-	awk 'length($0) >= 20' $tempdir/temp2.text > $tempdir/temp2_.text &
-	awk 'length($0) >= 20' $tempdir/temp4.text > $tempdir/temp4_.text &
-
-	wait;
-
-	lineCount=$(wc -l < $tempdir/temp2_.text);
-
-	# Build unique sequence header lines.
-	seq 1 $lineCount | awk '{print "@" $1}' > $tempdir/temp1.text &
-	# Build matched quality header lines.
-	seq 1 $lineCount | awk '{print "+" $1}' > $tempdir/temp3.text &
-
-	wait;
-
-	# interleave the four files to recreate a FASTQ file.
-	paste -d '\n' $tempdir/temp1.text $tempdir/temp2_.text $tempdir/temp3.text $tempdir/temp4_.text > $CALLDIR/$finalName;
-
-#========================
-# Cleanup
-rm $tempdir/*;
-rmdir $tempdir;
+if [ -z "$1" ]; then
+	echo
+	echo "# Command syntax is : 'sh FASTQ_to_Illumina [FASTQ seq file] (output.fastq)'"
+	echo "# "
+	echo "#        [FASTQ seq file] : Long-read sequence file in FASTQ format (single-line or multi-line)."
+	echo "#        (output.fastq)   : Optional output file (defaults to 'output.fastq' in current directory)."
+	echo "# "
+	echo "# This script fragments long-read FASTQ entries into <=300bp simulated"
+	echo "# Illumina reads (>=20bp) while preserving original Phred quality scores."
+	echo "#"
+	echo
+	exit 1
 fi
+
+CALLDIR=${PWD}
+outFile="${2:-$CALLDIR/output.fastq}"
+
+LC_ALL=C stdbuf -o 16M awk -v read_len=300 -v min_len=20 '
+	BEGIN { state = 0 }
+	{
+		sub(/\r$/, "")
+		if (length($0) == 0) next
+
+		if (state == 0) {
+			# @header line
+			seq = ""
+			state = 1
+		} else if (state == 1) {
+			# Accumulate sequence lines until "+" separator
+			if (substr($0, 1, 1) == "+") {
+				qual = ""
+				seq_len = length(seq)
+				state = 2
+			} else {
+				seq = seq $0
+			}
+		} else if (state == 2) {
+			# Accumulate quality lines until length matches sequence length
+			qual = qual $0
+			if (length(qual) >= seq_len) {
+				for (start = 1; start <= seq_len; start += read_len) {
+					sub_seq = substr(seq, start, read_len)
+					if (length(sub_seq) < min_len) continue
+					sub_qual = substr(qual, start, read_len)
+					n++
+					printf "@%d\n%s\n+%d\n%s\n", n, sub_seq, n, sub_qual
+				}
+				state = 0
+			}
+		}
+	}
+' "$1" > "$outFile"

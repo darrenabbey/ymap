@@ -1,64 +1,101 @@
 #!/bin/bash
 set -e
 
-user="$1";        #user="darren2";
-project="$2";     #project="test";
-main_dir="$3";    #main_dir="/var/www/html/ymap/";
-projectDirectory="$main_dir/users/$user/projects/$project";
-logNAme="$projectDirectory/process_log";
+user="$1"        # e.g. "darren2"
+project="$2"     # e.g. "test"
+main_dir="$3"    # e.g. "/var/www/html/ymap"
+projectDirectory="$main_dir/users/$user/projects/$project"
+logName="$projectDirectory/process_log.txt"
+
+# Temporary RAM directory for per-contig pileup chunks
+tmp_pileup_dir="/dev/shm/ymap_mpileup_${user}_${project//\//_}"
+
+cleanup_tmp() {
+	rm -rf "$tmp_pileup_dir"
+}
+trap cleanup_tmp EXIT
 
 ## Error handling in case something crashes.
-trap 'cd $main_dir"/scripts_seqModules/scripts_WGseq/"; bash queue_end.sh $user $project $main_dir $logName "Something went wrong. parallel_mpileup.sh:$LINENO"; install /dev/null $projectDirectory"error.txt"; echo -e "Something went wrong. parallel_mpileup.sh:$LINENO" > $projectDirectory"/error.txt"; cd $main_dir; exit 1;' ERR;
+handle_error() {
+	local err_line="$1"
+	local err_source="${2:-${BASH_SOURCE[1]:-unknown}}"
+	# Disable further ERR traps inside the handler to prevent recursive loops
+	trap - ERR
+	set +e
 
-# import locations of auxillary software for pipeline analysis.
-. $main_dir/local_installed_programs.sh;
-. $main_dir/config.sh;
+	cleanup_tmp
 
-# Define project directory.
-BAMfile="$projectDirectory/data_sorted.bam";
+	local err_msg="Something went wrong. ${err_source##*/}:${err_line}"
 
-# Get setup information from project files : "genome.txt" : first line  => genome
-genome=$(head -n 1 "$projectDirectory/genome.txt");
-if [ -d "$main_dir/users/$user/genomes/$genome" ]
-then
-	genomeDirectory="$main_dir/users/$user/genomes/$genome";
+	# Write error.txt safely inside the isolated project directory
+	printf '%s\n' "$err_msg" >> "${projectDirectory}/error.txt"
+
+	# Run queue_end.sh inside a subshell so directory changes don't affect the main shell
+	(
+		cd "${main_dir}/scripts_seqModules/scripts_WGseq/" || exit 1
+		bash queue_end.sh "$user" "$project" "$main_dir" "$logName" "$err_msg"
+	)
+
+	cd "$main_dir" || true
+	exit 1
+}
+trap 'handle_error "$LINENO" "${BASH_SOURCE[0]}"' ERR
+
+# Import locations of auxiliary software for pipeline analysis.
+. "$main_dir/local_installed_programs.sh"
+. "$main_dir/config.sh"
+
+BAMfile="$projectDirectory/data_sorted.bam"
+
+# Get setup information from project files : "genome.txt" : first line => genome
+genome=$(head -n 1 "$projectDirectory/genome.txt")
+if [ -d "$main_dir/users/$user/genomes/$genome" ]; then
+	genomeDirectory="$main_dir/users/$user/genomes/$genome"
 else
-	genomeDirectory="$main_dir/users/default/genomes/$genome";
+	genomeDirectory="$main_dir/users/default/genomes/$genome"
 fi
 
-### Load used contig names from $genomeDirectory"figure_definitions.txt" file.
-echo -e "identifying which contigs are used.";
-figureDefinitions="$genomeDirectory/figure_definitions.txt";
-contigNames=();
-i=0;
-{
-	read -r null;
-	while read line; do
-		useContig=$(echo -e "$line" | awk '{print $2}');		# if 2nd field is 1, indicates contig is used.
-		if [ "$useContig" -eq 1 ]
-		then
-			contigName=$(echo -e "$line" | awk '{print $4}');	# extract 4th field from each line for contig name.
-			echo "$contigName";
-			contigNames[i]+="$contigName";
-			i=$((i+1));
-		fi
+### Load used contig names from $genomeDirectory/figure_definitions.txt
+echo -e "identifying which contigs are used."
+figureDefinitions="$genomeDirectory/figure_definitions.txt"
+contigNames=()
+while read -r col1 useContig _ contigName _; do
+	[[ -z "$col1" || "$col1" == \#* ]] && continue
+	if [ "$useContig" = "1" ]; then
+		echo "$contigName"
+		contigNames+=("$contigName")
+	fi
+done < "$figureDefinitions"
+
+### Fire off samtools mpileup processes throttled to $cores (2) per Ymap job
+max_jobs="${cores:-2}"
+mkdir -p "$tmp_pileup_dir"
+
+echo -e "generating temporary '*.pileup_' files in RAM for each used contig (up to $max_jobs at a time)."
+ordered_pileups=()
+for contig in "${contigNames[@]}"; do
+	out_chunk="$tmp_pileup_dir/${contig}.pileup_"
+	ordered_pileups+=("$out_chunk")
+
+	# Throttle concurrent mpileup workers to $cores so 10 Ymap jobs don't spawn 160 processes
+	while [ "$(jobs -rp | wc -l)" -ge "$max_jobs" ]; do
+		sleep 0.2
 	done
-} < "$figureDefinitions";
 
-### Fire off samtools mpileup processes for quick parallel operation.
-echo -e "generating temporary '*.pileup_' files for each contig that is used, in parallel with low memory footprint.";
-arraylength=${#contigNames[@]}
-for ((i=0; i<${arraylength}; i++));
-do
-	$samtools_exec mpileup -a -f "$genomeDirectory/datafile_g_0.fasta" -r ${contigNames[i]} "$BAMfile" | awk '{print $1 " " $2 " " $3 " " $4 " " $5}' > "$projectDirectory/${contigNames[i]}.pileup_" &
-done;
-wait;
+	"$samtools_exec" mpileup -a -f "$genomeDirectory/datafile_g_0.fasta" -r "$contig" "$BAMfile" | \
+		LC_ALL=C cut -f1-5 --output-delimiter=' ' > "$out_chunk" &
+done
+wait
 
-# Cleanup intermediate files.
-echo -e "concatenating temporary '*.pileup_' files to 'data.pileup'.";
-cd $projectDirectory
-cat *.pileup_ > data.pileup;
+# Concatenate in exact figure_definitions.txt chromosome order and write to disk in 16 MB blocks
+echo -e "concatenating temporary '*.pileup_' files to 'data.pileup'."
+if [ "${#ordered_pileups[@]}" -gt 0 ]; then
+	stdbuf -o 16M cat "${ordered_pileups[@]}" > "$projectDirectory/data.pileup"
+else
+	: > "$projectDirectory/data.pileup"
+fi
 
-echo -e "removing temporary '*.pileup_' files.";
-rm *.pileup_;
-cd $main_dir;
+echo -e "removing temporary '*.pileup_' files."
+cleanup_tmp
+cd "$main_dir" || true
+

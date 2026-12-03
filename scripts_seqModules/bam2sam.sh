@@ -4,32 +4,34 @@ set -e
 #===================================================================================================================================
 # Convert Bam file to Sam file for introduction into the sequence analysis pipeline.
 #-----------------------------------------------------------------------------------------------------------------------------------
-user="$1";
-project="$2";
-inputFile="$3";
-main_dir=$(pwd);
+user="$1"
+project="$2"
+inputFile="$3"
+main_dir=$(pwd)
 
-# load local installed program location variables.
-. $main_dir/local_installed_programs.sh;
+# Load local installed program location variables.
+. "$main_dir/local_installed_programs.sh"
 
-projectDirectory="$main_dir/users/$user/projects/$project";
-logFile="$projectDirectory/process_log.txt";
-echo -e "#|---- bam2sam.sh ---- begin." >> $logFile;
-
+projectDirectory="$main_dir/users/$user/projects/$project"
+logFile="$projectDirectory/process_log.txt"
 outputFile="data.sam"
-echo -e "#| input file  : $inputFile" >> $logFile;
-echo -e "#| output file : $outputFile" >> $logFile;
 
 #===================================================================================================================================
-# Use SAMtools to convert Bam to Sam.
-#-----------------------------------------------------------------------------------------------------------------------------------
+# Use SAMtools to convert Bam to Sam with 16 MB block-buffered disk writes.
+#---------------------------------------------------------------------------------------------------
+cd "$projectDirectory"
 
-cd "$projectDirectory";
+if [ ! -f "${inputFile}.bai" ]; then
+	"$samtools_exec" index -@ 2 "$inputFile"
+	indexed_msg="#| indexed BAM file."
+else
+	indexed_msg="#| BAM index already exists; skipping index."
+fi
 
-echo -e "#| indexing BAM file." >> $logFile;
-$samtools_exec index "$inputFile";
-echo -e "#| converting to SAM file." >> $logFile;
-$samtools_exec view -h "$inputFile" > $outputFile;
-echo -e "#|---- bam2sam.sh ---- end." >> $logFile;
+stdbuf -o 16M "$samtools_exec" view -@ 2 -h "$inputFile" > "$outputFile"
 
-cd "$main_dir";
+# Single buffered log append
+printf '#|---- bam2sam.sh ---- begin.\n#| input file  : %s\n#| output file : %s\n%s\n#| converted to SAM file.\n#|---- bam2sam.sh ---- end.\n' \
+	"$inputFile" "$outputFile" "$indexed_msg" >> "$logFile"
+
+cd "$main_dir"

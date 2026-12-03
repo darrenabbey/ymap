@@ -5,32 +5,43 @@ set -e
 ## Reformat fasta 2 : converts single-line FASTA entries into multi-line entries.
 ##---------------------------------------------------------------------------------------------
 # 0) Called like : "sh FASTA_reformat_2.sh file.fa"
-# 1) Adds newlines in front of ">"s to split FASTA entries onto separate lines.
-# 2) Adds a newline after every 100bp of sequence.
-# 3) Remove initial blank lines...  added above as artifact of adding lines between entries.
+# 1) Splits FASTA entries onto separate lines if concatenated.
+# 2) Wraps sequence lines to 100bp per line with no extra blank lines.
 
-
-# If no data file option is given, describe script purpose and input.
-if [ -z $1 ]
+if [ -z "$1" ]
 then
-	echo;
-	echo "# Command syntax is : 'sh FASTQ_reformtat_1.sh [FASTA seq file]'";
-	echo "# ";
-	echo "#        [FASTA seq file] : Genome sequence file in FASTA format.";
-	echo "# ";
-	echo "# This script will take a file containing single-line FASTA entries and reformat";
-	echo "# them to have one header line and many sequence lines 100bp long per entry.";
-	echo;
-	exit 1;
+	echo
+	echo "# Command syntax is : 'sh FASTA_reformat_2.sh [FASTA seq file]'"
+	echo "# "
+	echo "#        [FASTA seq file] : Genome sequence file in FASTA format."
+	echo "# "
+	echo "# This script will take a file containing single-line FASTA entries and reformat"
+	echo "# them to have one header line and many sequence lines 100bp long per entry."
+	echo
+	exit 1
 else
-	# 1) Adds newlines in front of ">"s to split FASTA entries onto separate lines.
-	perl -pi -e 's/>/\n>/g' $1
-
-	# 1) For lines that don't start with ">", add a newline after every 100 characters.
-	perl -pi -e 'if (!/^[>]/) { s/.{100}/$&\n/g }' $1;
-
-	# 3) Remove initial blank line added above as artifact of adding lines between entries.
-	awk 'NR > 1 { print }' < $1 > $1.temp
-	rm $1;
-	mv $1.temp $1;
+	tmpFile="${1}.temp.$$"
+	LC_ALL=C stdbuf -o 16M awk '
+		{
+			sub(/\r$/, "")
+		}
+		/^>/ {
+			print $0
+			next
+		}
+		{
+			# Handle any concatenated ">header" attached to the end of a sequence line
+			n = split($0, parts, ">")
+			seq = parts[1]
+			gsub(/[ \t\r]+/, "", seq)
+			len = length(seq)
+			for (i = 1; i <= len; i += 100) {
+				print substr(seq, i, 100)
+			}
+			for (j = 2; j <= n; j++) {
+				print ">" parts[j]
+			}
+		}
+	' "$1" > "$tmpFile"
+	mv -f "$tmpFile" "$1"
 fi
