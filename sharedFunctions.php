@@ -61,9 +61,11 @@ function SYSTEM_cleanup($userName,$projectName,$main_dir) {
 						}
 					}
 
-					log_stuff($userName,$projectName,"","","","SYSTEM_CLEANER: project:ERROR_CLEANUP success");
+					$salt_string = get_salt($userName,$projectName,'','');
+					log_stuff($userName,$projectName,"","",$salt_string,"SYSTEM_CLEANER: project:ERROR_CLEANUP success");
 				} else {
-					log_stuff($userName,$projectName,"","","","SYSTEM_CLEANER: project:ERROR_CLEANUP not needed, no error.txt file.");
+					$salt_string = get_salt($userName,$projectName,'','');
+					log_stuff($userName,$projectName,"","",$salt_string,"SYSTEM_CLEANER: project:ERROR_CLEANUP not needed, no error.txt file.");
 				}
 			} else {
 				log_stuff($userName,$projectName,"","","","SYSTEM_CLEANER: project:ERROR_CLEANUP failure, user doesn't own project.");
@@ -82,7 +84,8 @@ function SYSTEM_force_minimize($userName,$projectName,$main_dir) {
 			if (is_dir($dir)) {
 				// DO STUFF HERE.
 				minimizeProject($dir);
-				log_stuff($userName,$projectName,"","","","SYSTEM_CLEANER: project:MINIMIZE success.");
+				$salt_string = get_salt($userName,$projectName,'','');
+				log_stuff($userName,$projectName,"","",$salt_string,"SYSTEM_CLEANER: project:MINIMIZE success.");
 			} else {
 				log_stuff($userName,$projectName,"","","","SYSTEM_CLEANER: project:MINIMIZE failure, user doesn't own project.");
 			}
